@@ -1,4 +1,5 @@
-from flask import Blueprint, jsonify, request, send_from_directory, current_app
+import secrets
+from flask import Blueprint, jsonify, request, current_app
 from flask_jwt_extended import get_jwt_identity
 from decorators import role_required
 from extensions import db, celery
@@ -59,8 +60,12 @@ def upload_resume():
     f = request.files['resume']
     if not f.filename or not allowed_file(f.filename):
         return jsonify({'error': 'only PDF, DOC, DOCX files allowed'}), 400
-    filename = secure_filename(f'resume_{student.id}_{f.filename}')
-    upload_dir = os.path.join(current_app.root_path, '..', 'frontend', 'resumes')
+    # Random name, stored outside the static folder. The old files lived in
+    # frontend/resumes/, which Flask serves publicly, under guessable names
+    # like resume_3_resume.pdf.
+    ext = f.filename.rsplit('.', 1)[1].lower()
+    filename = f'resume_{student.id}_{secrets.token_urlsafe(16)}.{ext}'
+    upload_dir = resume_dir()
     os.makedirs(upload_dir, exist_ok=True)
     f.save(os.path.join(upload_dir, filename))
     student.resume_path = f'/api/student/serve-resume/{filename}'
@@ -68,12 +73,20 @@ def upload_resume():
     return jsonify({'message': 'resume uploaded', 'resume_path': student.resume_path}), 200
 
 
-from flask import send_from_directory
+from flask import abort, send_file
+
+def resume_dir():
+    return current_app.config.get('RESUME_FOLDER') or os.path.join(current_app.instance_path, 'resumes')
+
 
 @student_bp.route('/serve-resume/<path:filename>', methods=['GET'])
 def serve_resume(filename):
-    upload_dir = os.path.join(current_app.root_path, '..', 'frontend', 'resumes')
-    return send_from_directory(os.path.abspath(upload_dir), filename)
+    # Opened as a plain link from the UI, so no JWT here; the random
+    # filename is what keeps it private.
+    path = os.path.join(resume_dir(), secure_filename(filename))
+    if not os.path.isfile(path):
+        abort(404)
+    return send_file(path)
 
 
 from cache import cache_get, cache_set

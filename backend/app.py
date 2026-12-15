@@ -1,4 +1,5 @@
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify
+from werkzeug.exceptions import HTTPException
 import os
 import logging
 from logging.handlers import RotatingFileHandler
@@ -68,11 +69,6 @@ def create_app(config_dict=None):
     def index():
         return app.send_static_file('index.html')
 
-    @app.route('/resumes/<path:filename>')
-    def serve_resume(filename):
-        resume_dir = os.path.join(app.root_path, '..', 'frontend', 'resumes')
-        return send_from_directory(resume_dir, filename)
-
     @app.route('/exports/<path:filename>')
     def serve_export(filename):
         export_dir = os.path.join(app.root_path, '..', 'frontend', 'exports')
@@ -89,9 +85,8 @@ def create_app(config_dict=None):
     @app.errorhandler(Exception)
     def handle_exception(e):
         app.logger.error(f"Unhandled Exception: {str(e)}", exc_info=True)
-        return jsonify({
-            "error": "An unexpected server error occurred.",
-            "details": str(e)
-        }), 500
+        if isinstance(e, HTTPException):
+            return jsonify({'error': e.description}), e.code
+        return jsonify({"error": "An unexpected server error occurred."}), 500
 
     return app
