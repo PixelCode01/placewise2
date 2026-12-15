@@ -1,8 +1,32 @@
 import csv
 import os
+import secrets
+import time
 from extensions import celery, db
 from models import Student, Application, PlacementDrive
 from flask import current_app
+
+EXPORT_MAX_AGE = 24 * 3600
+
+
+def export_dir():
+    # Kept outside the static folder: these files hold applicants' emails,
+    # phone numbers and grades. They used to go to frontend/exports/, which
+    # Flask served publicly under predictable names.
+    return current_app.config.get('EXPORT_FOLDER') or os.path.join(current_app.instance_path, 'exports')
+
+
+def new_export_file(prefix):
+    """Return (path, url) for a new export with an unguessable name, pruning old ones."""
+    directory = export_dir()
+    os.makedirs(directory, exist_ok=True)
+    cutoff = time.time() - EXPORT_MAX_AGE
+    for name in os.listdir(directory):
+        path = os.path.join(directory, name)
+        if name.endswith('.csv') and os.path.getmtime(path) < cutoff:
+            os.remove(path)
+    filename = f'{prefix}_{secrets.token_urlsafe(16)}.csv'
+    return os.path.join(directory, filename), f'/exports/{filename}'
 
 
 @celery.task(name='tasks.exports.export_student_csv', bind=True)
@@ -13,11 +37,7 @@ def export_student_csv(self, student_id):
 
     apps = Application.query.filter_by(student_id=student.id).order_by(Application.applied_at.desc()).all()
 
-    export_dir = os.path.join(current_app.root_path, '..', 'frontend', 'exports')
-    os.makedirs(export_dir, exist_ok=True)
-    task_id = (getattr(self.request, 'id', None) or 'export')[:8]
-    filename = f'applications_{student_id}_{task_id}.csv'
-    filepath = os.path.join(export_dir, filename)
+    filepath, url = new_export_file(f'applications_{student_id}')
 
     with open(filepath, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
@@ -35,7 +55,7 @@ def export_student_csv(self, student_id):
                 a.company_feedback or ''
             ])
 
-    return {'status': 'done', 'file': f'/exports/{filename}'}
+    return {'status': 'done', 'file': url}
 
 
 @celery.task(name='tasks.exports.export_company_drive_csv', bind=True)
@@ -46,11 +66,7 @@ def export_company_drive_csv(self, company_id, drive_id):
 
     apps = Application.query.filter_by(drive_id=drive.id).order_by(Application.applied_at.desc()).all()
 
-    export_dir = os.path.join(current_app.root_path, '..', 'frontend', 'exports')
-    os.makedirs(export_dir, exist_ok=True)
-    task_id = (getattr(self.request, 'id', None) or 'export')[:8]
-    filename = f'drive_{drive_id}_applicants_{task_id}.csv'
-    filepath = os.path.join(export_dir, filename)
+    filepath, url = new_export_file(f'drive_{drive_id}_applicants')
 
     with open(filepath, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
@@ -74,5 +90,5 @@ def export_company_drive_csv(self, company_id, drive_id):
                 a.company_feedback or ''
             ])
 
-    return {'status': 'done', 'file': f'/exports/{filename}'}
+    return {'status': 'done', 'file': url}
 

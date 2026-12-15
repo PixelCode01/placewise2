@@ -1,4 +1,5 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
+from werkzeug.utils import secure_filename
 from werkzeug.exceptions import HTTPException
 import os
 import logging
@@ -71,8 +72,10 @@ def create_app(config_dict=None):
 
     @app.route('/exports/<path:filename>')
     def serve_export(filename):
-        export_dir = os.path.join(app.root_path, '..', 'frontend', 'exports')
-        return send_from_directory(export_dir, filename)
+        # Opened as a plain download link, so the random filename is what
+        # keeps it private (same as resumes).
+        from tasks.exports import export_dir
+        return send_from_directory(export_dir(), secure_filename(filename), as_attachment=True)
 
     @app.errorhandler(404)
     def not_found(e):
