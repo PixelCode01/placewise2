@@ -28,6 +28,14 @@ A campus placement portal with three roles: the institute's placement cell (admi
 - Vue 3 and Vue Router from a CDN, Bootstrap 5, Chart.js
 - Redis for caching, Celery and Celery Beat for exports, daily deadline reminders and the monthly report
 
+## Running it with Docker
+
+```bash
+docker compose up --build
+```
+
+This starts the web app (gunicorn), Redis, a Celery worker and Celery beat, then serves the app on http://localhost:5000. The database, resumes and exports live in Docker volumes. Put `SECRET_KEY`, `JWT_SECRET_KEY` and the mail settings in a `.env` file next to `docker-compose.yml` if you need them.
+
 ## Running it locally
 
 ```bash
@@ -39,7 +47,13 @@ python seed.py        # creates the tables and the admin account
 python run.py         # http://localhost:5000
 ```
 
-The seeded admin is `admin@ppa.com` / `admin123`. Change it before deploying anywhere.
+The first start creates demo accounts. Change or remove them before deploying anywhere:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@ppa.com` | `admin123` |
+| Company | `recruiter@google.com` | `company123` |
+| Student | `student@ppa.com` | `student123` |
 
 CSV exports and scheduled emails need Redis and Celery. Start them in separate terminals from `backend/` with the virtualenv active:
 
@@ -57,7 +71,7 @@ All optional for local use:
 
 | Variable | Default |
 | --- | --- |
-| `SECRET_KEY`, `JWT_SECRET_KEY` | random on each start, so logins don't survive a restart; set both in production |
+| `SECRET_KEY`, `JWT_SECRET_KEY` | generated once and saved in `backend/instance/`, so every process shares them; set them explicitly in production |
 | `DATABASE_URL` | `sqlite:///backend/ppa.db` |
 | `REDIS_URL` | `redis://localhost:6379/1` |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | `redis://localhost:6379/0` |

@@ -1,0 +1,49 @@
+# Everything Placewise needs: the web app, Redis, a Celery worker and Celery beat.
+#   docker compose up --build      then open http://localhost:5000
+services:
+  redis:
+    image: redis:7-alpine
+
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - path: .env
+        required: false
+    environment: &env
+      DATABASE_URL: sqlite:////data/ppa.db
+      REDIS_URL: redis://redis:6379/1
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    volumes: &volumes
+      - data:/data
+      - uploads:/app/backend/instance
+    depends_on:
+      - redis
+
+  worker:
+    build: .
+    command: celery -A celery_worker.celery worker --loglevel=info
+    env_file:
+      - path: .env
+        required: false
+    environment: *env
+    volumes: *volumes
+    depends_on:
+      - redis
+
+  beat:
+    build: .
+    command: celery -A celery_worker.celery beat --loglevel=info --schedule /data/celerybeat-schedule
+    env_file:
+      - path: .env
+        required: false
+    environment: *env
+    volumes: *volumes
+    depends_on:
+      - redis
+
+volumes:
+  data:
+  uploads:
