@@ -1,150 +1,59 @@
-# Placement Portal Application - V2
+# Placewise
 
 [![Tests](https://github.com/PixelCode01/placewise2/actions/workflows/tests.yml/badge.svg)](https://github.com/PixelCode01/placewise2/actions/workflows/tests.yml)
 
-A web application designed for institutes to manage campus recruitment activities involving institute placement cells (Admin), registered companies, and participating students.
+A campus placement portal with three roles: the institute's placement cell (admin), recruiting companies, and students. It's a Flask REST API with a Vue 3 single-page frontend, Redis caching and Celery for background jobs.
 
-## Architecture & Tech Stack
+## What each role can do
 
-- **Backend**: Python 3, Flask REST API
-- **Authentication**: JWT (Flask-JWT-Extended) with Role-Based Access Control
-- **Database**: SQLite with SQLAlchemy ORM
-- **Frontend**: Vue.js 3 (CDN), Vue Router 4 (CDN) Single Page Application
-- **Styling**: Bootstrap 5.3 + Vanilla CSS (No non-permitted CSS frameworks)
-- **Caching**: Redis Cache with TTL and mutation-based invalidation
-- **Async & Periodic Tasks**: Celery Worker + Celery Beat + Redis Message Broker
-- **Analytics & ATS**: Chart.js data visualizations and keyword-based ATS resume screener
+**Admin**
+- Approve or reject company sign-ups and the placement drives companies submit
+- Search, deactivate or blacklist students and companies
+- See charts of applications and placements
 
----
+**Company**
+- Register (an admin approves the account)
+- Create drives with branch, CGPA and year requirements
+- Move applicants through `applied → shortlisted → interview → offer → placed` (or `rejected`), schedule interviews and record offers
+- Rank applicants with a keyword-based resume matcher and export them to CSV
 
-## User Roles & Key Features
+**Student**
+- Register, fill in a profile and upload a resume (PDF, DOC or DOCX, up to 5 MB)
+- Browse approved drives they're eligible for and apply (eligibility and duplicates are checked)
+- Track application status, interviews and feedback, export their history to CSV, and check how well their resume matches a drive
 
-### 1. Admin (Institute Placement Cell)
-- Pre-existing superuser initialized programmatically (`admin@ppa.com` / `admin123`).
-- Review and approve/reject newly registered companies.
-- Review and approve/reject company-submitted placement drives.
-- Search and manage all students and companies.
-- Blacklist/deactivate companies or students.
-- System analytics with interactive placement and application charts.
+## Stack
 
-### 2. Company
-- Self-registration with admin verification workflow.
-- Create placement drives with branch, CGPA, and year eligibility criteria.
-- View and manage candidate applications for each drive.
-- Progress candidate applications through lifecycle stages: `applied` -> `shortlisted` -> `interview` -> `offer` -> `placed` / `rejected`.
-- Schedule interview dates and record placement confirmation details.
-- ATS rank matching for drive applicants.
+- Flask, Flask-JWT-Extended (role-based access), SQLAlchemy on SQLite
+- Vue 3 and Vue Router from a CDN, Bootstrap 5, Chart.js
+- Redis for caching, Celery and Celery Beat for exports, daily deadline reminders and the monthly report
 
-### 3. Student
-- Self-registration, profile management, and resume upload (`.pdf`, `.doc`, `.docx`).
-- Browse approved placement drives with search and eligibility filter.
-- Apply to drives (automated eligibility validation and duplicate prevention).
-- Track application status, interview schedules, feedback, and placement records.
-- Trigger asynchronous background CSV export of application history.
-- Pre-check resume fit using the ATS screener.
-
----
-
-## Project Structure
-
-```
-placewise2/
-├── backend/
-│   ├── app.py              # Flask app factory, blueprints, and error handlers
-│   ├── config.py           # Application configurations (DB, JWT, Redis, Celery)
-│   ├── extensions.py       # SQLAlchemy, JWT, and Celery instances
-│   ├── models.py           # Database models (User, Company, Student, Drive, Application, Placement)
-│   ├── seed.py             # Database creation and admin seeder
-│   ├── cache.py            # Redis caching helpers
-│   ├── ats.py              # ATS resume scoring engine
-│   ├── celery_worker.py    # Celery app worker configuration
-│   ├── decorators.py       # Role-based access control decorator
-│   ├── run.py              # Local development server runner
-│   ├── requirements.txt    # Python dependencies
-│   ├── routes/
-│   │   ├── auth.py         # Registration, login, token refresh, public stats
-│   │   ├── admin.py        # Admin management and analytics endpoints
-│   │   ├── company.py      # Company profile, drives, and candidate actions
-│   │   └── student.py      # Student profile, drive browsing, and applications
-│   ├── tasks/
-│   │   ├── reminders.py    # Daily deadline reminder scheduled task
-│   │   ├── reports.py      # Monthly placement activity report task
-│   │   └── exports.py      # User-triggered async CSV export task
-│   └── tests/
-│       ├── conftest.py     # Pytest fixtures and mock client
-│       ├── test_admin.py   # Admin management and approval tests
-│       ├── test_ats.py     # ATS resume keyword matching tests
-│       ├── test_auth.py    # Authentication and registration tests
-│       ├── test_company.py # Company drive creation and applicant tests
-│       ├── test_student.py # Student profile and application flow tests
-│       └── test_tasks.py   # Celery reminders and report tasks tests
-└── frontend/
-    ├── index.html          # SPA entry point with Bootstrap and fonts
-    ├── manifest.json       # PWA manifest for Add to Home Screen
-    ├── sw.js               # Service worker for offline caching
-    ├── app.js              # Vue app initialization, API client, router guards
-    └── components/
-        ├── Landing.js      # Public landing page with live placement stats
-        ├── auth/           # Login and Registration components
-        ├── admin/          # Admin dashboard and management views
-        ├── company/        # Company dashboard, drive creator, application review
-        └── student/        # Student dashboard, drive browser, profile, applications
-```
-
----
-
-## Local Setup & Execution
-
-### 1. Backend Environment Setup
+## Running it locally
 
 ```bash
 cd backend
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+python seed.py        # creates the tables and the admin account
+python run.py         # http://localhost:5000
 ```
 
-### 2. Database Initialization
+The seeded admin is `admin@ppa.com` / `admin123`. Change it before deploying anywhere.
 
-```bash
-python seed.py
-```
-This programmatically creates all SQLite tables and seeds the default admin user:
-- Email: `admin@ppa.com`
-- Password: `admin123`
+CSV exports and scheduled emails need Redis and Celery. Start them in separate terminals from `backend/` with the virtualenv active:
 
-### 3. Running Redis
-
-Ensure Redis server is running locally on port 6379:
 ```bash
 redis-server
-```
-
-### 4. Running Celery Worker & Beat
-
-In separate terminal tabs with the virtual environment activated:
-
-```bash
-# Celery Worker
 celery -A celery_worker.celery worker --loglevel=info
-
-# Celery Beat (Scheduler)
 celery -A celery_worker.celery beat --loglevel=info
 ```
 
-### 5. Running the Application
-
-```bash
-python run.py
-```
-
-Access the application in your browser at `http://localhost:5000`.
-
----
+The rest of the app works without Redis; caching is simply skipped.
 
 ## Configuration
 
-Set these as environment variables (all optional for local use):
+All optional for local use:
 
 | Variable | Default |
 | --- | --- |
@@ -154,20 +63,29 @@ Set these as environment variables (all optional for local use):
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | `redis://localhost:6379/0` |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_EMAIL` | used by the reminder and report tasks |
 
-Uploaded resumes are stored in `backend/instance/resumes/` under random file
-names, outside the folder Flask serves as static files. Uploads are capped at
-5 MB and the file has to actually be a PDF or Word document, not just named like
-one. Uploading a new resume deletes the old file.
+Resumes are stored in `backend/instance/resumes/` and CSV exports in `backend/instance/exports/`, both under random file names and outside the folder Flask serves publicly. An upload has to really be a PDF or Word file, not just be named like one, and uploading a new resume deletes the old one. Exports are deleted after a day.
 
-CSV exports go to `backend/instance/exports/`, also under random names, and are
-deleted after a day.
+## Layout
 
----
+```
+backend/
+  app.py, config.py, models.py   app factory, settings, database models
+  routes/                        auth, admin, company and student endpoints
+  tasks/                         Celery jobs: exports, reminders, reports
+  ats.py                         resume keyword matching
+  tests/
+frontend/
+  index.html, app.js             Vue app, router and API client
+  components/                    pages for each role
+```
 
-## Testing
+`api.yaml` describes the API, and `docs/` has a user guide and the workflow.
 
-Run automated backend tests using pytest:
+## Tests
 
 ```bash
+cd backend
 pytest
 ```
+
+The tests use an in-memory database and don't need Redis.
