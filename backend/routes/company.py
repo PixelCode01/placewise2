@@ -4,6 +4,7 @@ from decorators import role_required
 from extensions import db, celery
 from models import User, Company, PlacementDrive, Application, Student
 from datetime import datetime, date
+from validation import parse_number, parse_text
 
 company_bp = Blueprint('company', __name__)
 
@@ -35,11 +36,20 @@ def update_profile():
     company, err = get_current_company()
     if err:
         return err
-    data = request.get_json()
-    fields = ['name', 'industry', 'location', 'website', 'hr_contact', 'hr_email', 'description']
-    for field in fields:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'error': 'JSON body required'}), 400
+    limits = {'name': 200, 'industry': 100, 'location': 200, 'website': 300,
+              'hr_contact': 100, 'hr_email': 200, 'description': 5000}
+    updates = {}
+    for field, max_length in limits.items():
         if field in data:
-            setattr(company, field, data[field])
+            value, error = parse_text(data[field], field, max_length, required=(field == 'name'))
+            if error:
+                return jsonify({'error': error}), 400
+            updates[field] = value
+    for field, value in updates.items():
+        setattr(company, field, value)
     db.session.commit()
     return jsonify(company.to_dict()), 200
 
@@ -61,25 +71,32 @@ def create_drive():
     if err:
         return err
 
-    data = request.get_json()
-    if not data or not data.get('job_title') or not data.get('application_deadline'):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data.get('job_title') or not data.get('application_deadline'):
         return jsonify({'error': 'job_title and application_deadline are required'}), 400
 
     try:
-        deadline = date.fromisoformat(data['application_deadline'])
+        deadline = date.fromisoformat(str(data['application_deadline']))
     except ValueError:
         return jsonify({'error': 'invalid date format, use YYYY-MM-DD'}), 400
+
+    job_title, error = parse_text(data['job_title'], 'job_title', 200, required=True)
+    cgpa, cgpa_error = parse_number(data.get('eligibility_cgpa'), 'eligibility_cgpa', float, 0, 10)
+    year, year_error = parse_number(data.get('eligibility_year'), 'eligibility_year', int, 1, 2100)
+    error = error or cgpa_error or year_error
+    if error:
+        return jsonify({'error': error}), 400
 
     if deadline < date.today():
         return jsonify({'error': 'deadline cannot be in the past'}), 400
 
     drive = PlacementDrive(
         company_id=company.id,
-        job_title=data['job_title'],
+        job_title=job_title,
         job_description=data.get('job_description'),
         eligibility_branch=data.get('eligibility_branch'),
-        eligibility_cgpa=data.get('eligibility_cgpa'),
-        eligibility_year=data.get('eligibility_year'),
+        eligibility_cgpa=cgpa,
+        eligibility_year=year,
         salary=data.get('salary'),
         application_deadline=deadline
     )

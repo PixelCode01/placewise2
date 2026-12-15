@@ -75,3 +75,36 @@ def test_company_create_drive_and_status_flow(client, app):
         placement = Placement.query.filter_by(student_id=1).first()
         assert placement is not None
         assert placement.salary == "12 LPA"
+
+
+def company_headers(client, app):
+    setup_company(app, approved=True)
+    token = client.post('/api/auth/login', json={"email": "tech@corp.com", "password": "pass123"}).json['access_token']
+    return {'Authorization': f'Bearer {token}'}
+
+
+def test_create_drive_validates_input(client, app):
+    headers = company_headers(client, app)
+    deadline = (date.today() + timedelta(days=10)).isoformat()
+    post = lambda body: client.post('/api/company/drives', json=body, headers=headers)
+    base = {"job_title": "SDE", "application_deadline": deadline}
+    assert post({**base, "eligibility_cgpa": "high"}).status_code == 400
+    assert post({**base, "eligibility_cgpa": 12}).status_code == 400
+    assert post({**base, "eligibility_year": 2.5}).status_code == 400
+    assert post({**base, "application_deadline": 20260101}).status_code == 400
+    assert post({**base, "job_title": "   "}).status_code == 400
+    assert client.post('/api/company/drives', data='x', headers=headers).status_code == 400
+    ok = post({**base, "eligibility_cgpa": "7.25", "eligibility_year": "4"})
+    assert ok.status_code == 201
+    assert ok.json['drive']['eligibility_cgpa'] == 7.25 and ok.json['drive']['eligibility_year'] == 4
+
+
+def test_company_profile_update_validates_input(client, app):
+    headers = company_headers(client, app)
+    put = lambda body: client.put('/api/company/profile', json=body, headers=headers)
+    assert client.put('/api/company/profile', data='x', headers=headers).status_code == 400
+    assert put({"name": ""}).status_code == 400
+    assert put({"website": 5}).status_code == 400
+    res = put({"industry": "  Software ", "location": "Pune"})
+    assert res.status_code == 200
+    assert res.json['industry'] == 'Software'
