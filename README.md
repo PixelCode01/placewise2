@@ -93,7 +93,7 @@ frontend/
   components/                    pages for each role
 ```
 
-`api.yaml` describes the API, and `docs/` has a user guide and the workflow.
+`api.yaml` is an OpenAPI 3 description of every endpoint (a test fails if a route is missing from it), and `docs/` has a user guide and the workflow.
 
 ## Tests
 
