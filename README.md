@@ -1,5 +1,7 @@
 # Placement Portal Application - V2
 
+[![Tests](https://github.com/PixelCode01/placewise2/actions/workflows/tests.yml/badge.svg)](https://github.com/PixelCode01/placewise2/actions/workflows/tests.yml)
+
 A web application designed for institutes to manage campus recruitment activities involving institute placement cells (Admin), registered companies, and participating students.
 
 ## Architecture & Tech Stack
@@ -137,6 +139,23 @@ python run.py
 ```
 
 Access the application in your browser at `http://localhost:5000`.
+
+---
+
+## Configuration
+
+Set these as environment variables (all optional for local use):
+
+| Variable | Default |
+| --- | --- |
+| `SECRET_KEY`, `JWT_SECRET_KEY` | random on each start, so logins don't survive a restart; set both in production |
+| `DATABASE_URL` | `sqlite:///backend/ppa.db` |
+| `REDIS_URL` | `redis://localhost:6379/1` |
+| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | `redis://localhost:6379/0` |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_EMAIL` | used by the reminder and report tasks |
+
+Uploaded resumes are stored in `backend/instance/resumes/` under random file
+names, outside the folder Flask serves as static files.
 
 ---
 
