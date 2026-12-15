@@ -112,7 +112,10 @@ def register_company():
 @jwt_required(refresh=True)
 def refresh():
     identity = get_jwt_identity()
-    claims = {'role': get_jwt().get('role')}
+    user = db.session.get(User, int(identity))
+    if user is None or not user.is_active:
+        return jsonify({'error': 'account is deactivated'}), 403
+    claims = {'role': user.role}
     new_token = create_access_token(identity=identity, additional_claims=claims)
     return jsonify({'access_token': new_token}), 200
 
