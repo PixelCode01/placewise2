@@ -155,7 +155,12 @@ Set these as environment variables (all optional for local use):
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_EMAIL` | used by the reminder and report tasks |
 
 Uploaded resumes are stored in `backend/instance/resumes/` under random file
-names, outside the folder Flask serves as static files.
+names, outside the folder Flask serves as static files. Uploads are capped at
+5 MB and the file has to actually be a PDF or Word document, not just named like
+one. Uploading a new resume deletes the old file.
+
+CSV exports go to `backend/instance/exports/`, also under random names, and are
+deleted after a day.
 
 ---
 

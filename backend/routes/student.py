@@ -12,8 +12,53 @@ student_bp = Blueprint('student', __name__)
 
 ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx'}
 
+# First bytes of each allowed format, so a renamed .exe or .html isn't stored
+# as a "resume" and later served back to recruiters.
+FILE_SIGNATURES = {
+    'pdf': (b'%PDF-',),
+    'docx': (b'PK\x03\x04',),
+    'doc': (b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1',),
+}
+
+PROFILE_FIELDS = ['full_name', 'branch', 'cgpa', 'year', 'phone', 'skills', 'linkedin']
+
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def matches_signature(stream, ext):
+    head = stream.read(8)
+    stream.seek(0)
+    return any(head.startswith(sig) for sig in FILE_SIGNATURES[ext])
+
+
+def clean_profile_value(field, value):
+    """Validate one profile field. Returns (value, error)."""
+    if value is None or value == '':
+        return None, None
+    if field == 'cgpa':
+        try:
+            cgpa = float(value)
+        except (TypeError, ValueError):
+            return None, 'cgpa must be a number'
+        if not 0 <= cgpa <= 10:
+            return None, 'cgpa must be between 0 and 10'
+        return round(cgpa, 2), None
+    if field == 'year':
+        try:
+            year = int(value)
+        except (TypeError, ValueError):
+            return None, 'year must be a whole number'
+        if not 1 <= year <= 6 and not 1990 <= year <= 2100:
+            return None, 'year must be a study year (1-6) or a graduation year'
+        return year, None
+    if not isinstance(value, str):
+        return None, f'{field} must be text'
+    value = value.strip()
+    if len(value) > 500:
+        return None, f'{field} is too long'
+    return value, None
 
 def get_current_student():
     user_id = int(get_jwt_identity())
@@ -40,11 +85,20 @@ def update_profile():
     student, err = get_current_student()
     if err:
         return err
-    data = request.get_json()
-    fields = ['full_name', 'branch', 'cgpa', 'year', 'phone', 'skills', 'linkedin']
-    for field in fields:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'error': 'JSON body required'}), 400
+    updates = {}
+    for field in PROFILE_FIELDS:
         if field in data:
-            setattr(student, field, data[field])
+            value, error = clean_profile_value(field, data[field])
+            if error:
+                return jsonify({'error': error}), 400
+            updates[field] = value
+    if 'full_name' in updates and not updates['full_name']:
+        return jsonify({'error': 'full_name cannot be empty'}), 400
+    for field, value in updates.items():
+        setattr(student, field, value)
     db.session.commit()
     return jsonify(student.to_dict()), 200
 
@@ -64,10 +118,17 @@ def upload_resume():
     # frontend/resumes/, which Flask serves publicly, under guessable names
     # like resume_3_resume.pdf.
     ext = f.filename.rsplit('.', 1)[1].lower()
+    if not matches_signature(f.stream, ext):
+        return jsonify({'error': f'that file is not a valid {ext.upper()}'}), 400
     filename = f'resume_{student.id}_{secrets.token_urlsafe(16)}.{ext}'
     upload_dir = resume_dir()
     os.makedirs(upload_dir, exist_ok=True)
     f.save(os.path.join(upload_dir, filename))
+    # Delete the previous file so its old link stops working.
+    if student.resume_path:
+        old = os.path.join(upload_dir, secure_filename(student.resume_path.rsplit('/', 1)[-1]))
+        if os.path.isfile(old):
+            os.remove(old)
     student.resume_path = f'/api/student/serve-resume/{filename}'
     db.session.commit()
     return jsonify({'message': 'resume uploaded', 'resume_path': student.resume_path}), 200
