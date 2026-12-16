@@ -58,8 +58,8 @@ const BrowseDrives = {
 
         <div v-else-if="filteredDrives.length === 0" class="empty-state">
             <h2 class="h4">No drives match your filters</h2>
-            <p class="text-muted mb-3">Try clearing your search query or selecting "All Branches".</p>
-            <button class="btn btn-outline-secondary btn-sm" @click="searchQuery = ''; selectedBranch = ''">Reset Filters</button>
+            <p class="text-muted mb-3">Try a different search, or clear the branch, year and eligibility filters.</p>
+            <button class="btn btn-outline-secondary btn-sm" @click="searchQuery = ''; selectedBranch = ''; selectedYear = 0; eligibleOnly = false">Reset Filters</button>
         </div>
 
         <div v-else class="row g-4">
