@@ -153,6 +153,22 @@ class Application(db.Model):
     student = db.relationship('Student', back_populates='applications')
     drive = db.relationship('PlacementDrive', back_populates='applications')
     placement = db.relationship('Placement', back_populates='application', uselist=False)
+    events = db.relationship('ApplicationEvent', order_by='ApplicationEvent.id', lazy='selectin',
+                             cascade='all, delete-orphan')
+
+    def record(self, status, at=None):
+        """Note a status change in the application's history."""
+        self.events.append(ApplicationEvent(status=status, at=at or utc_now()))
+
+    def timeline(self):
+        events = [{'status': e.status, 'at': e.at.isoformat() if e.at else None} for e in self.events]
+        if not events:
+            # Applications from before the history was kept: only the
+            # application time and the current status are known.
+            events = [{'status': 'applied', 'at': self.applied_at.isoformat() if self.applied_at else None}]
+            if self.status != 'applied':
+                events.append({'status': self.status, 'at': None})
+        return events
 
     def to_dict(self):
         return {
@@ -174,8 +190,18 @@ class Application(db.Model):
             'status': self.status,
             'company_feedback': self.company_feedback,
             'interview_date': self.interview_date.isoformat() if self.interview_date else None,
-            'placement': self.placement.to_dict() if self.placement else None
+            'placement': self.placement.to_dict() if self.placement else None,
+            'timeline': self.timeline(),
         }
+
+
+class ApplicationEvent(db.Model):
+    __tablename__ = 'application_event'
+
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.Integer, db.ForeignKey('application.id'), nullable=False, index=True)
+    status = db.Column(db.Text, nullable=False)
+    at = db.Column(db.DateTime, default=utc_now)
 
 
 class Placement(db.Model):

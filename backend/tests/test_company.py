@@ -70,6 +70,10 @@ def test_company_create_drive_and_status_flow(client, app):
 
     s4 = client.patch(f'/api/company/applications/{app_id}/status', json={"status": "placed"}, headers=headers)
     assert s4.status_code == 200
+    # this application was made without a history; the steps since then are kept
+    steps = [e['status'] for e in s4.json['application']['timeline']]
+    assert steps == ['shortlisted', 'interview', 'offer', 'placed']
+    assert all(e['at'] for e in s4.json['application']['timeline'])
 
     with app.app_context():
         placement = Placement.query.filter_by(student_id=1).first()
@@ -148,3 +152,11 @@ def test_status_update_rejects_bad_input_instead_of_crashing(client, app):
         placement = Placement.query.filter_by(application_id=app_id).one()
         assert placement.joining_date == date(2026, 7, 1)
         assert db.session.get(Application, app_id).company_feedback == "Welcome"
+
+
+def test_timeline_for_applications_without_history(app):
+    with app.app_context():
+        application = Application(student_id=1, drive_id=1, status='interview')
+        assert [e['status'] for e in application.timeline()] == ['applied', 'interview']
+        application.record('offer')
+        assert [e['status'] for e in application.timeline()] == ['offer']

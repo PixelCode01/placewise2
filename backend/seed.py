@@ -1,8 +1,10 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.security import generate_password_hash
 from extensions import db
 from models import User, Company, Student, PlacementDrive, Application, Placement
+
+PIPELINE = ['applied', 'shortlisted', 'interview', 'offer', 'placed']
 
 
 def init_db(app):
@@ -164,6 +166,15 @@ def seed_demo():
     for index, title, status in DEMO_APPLICATIONS:
         drive = drives[title]
         application = Application(student_id=students[index].id, drive_id=drive.id, status=status)
+        # A made-up history: one step every few days, ending at the current status.
+        steps = ['applied', 'rejected'] if status == 'rejected' else PIPELINE[:PIPELINE.index(status) + 1]
+        start = datetime.now(timezone.utc) - timedelta(days=4 * len(steps))
+        application.applied_at = start
+        for n, step in enumerate(steps):
+            application.record(step, start + timedelta(days=4 * n, hours=n * 3))
+        if status == 'interview':
+            application.interview_date = (datetime.now(timezone.utc) + timedelta(days=3)).replace(
+                hour=10, minute=30, second=0, microsecond=0, tzinfo=None)
         db.session.add(application)
         db.session.flush()
         if status == 'placed':

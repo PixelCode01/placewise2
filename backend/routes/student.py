@@ -225,6 +225,7 @@ def apply(drive_id=None):
         return jsonify({'error': 'you have already applied to this drive'}), 400
 
     app = Application(student_id=student.id, drive_id=drive_id)
+    app.record('applied')
     db.session.add(app)
     db.session.commit()
     return jsonify({'message': 'application submitted', 'application_id': app.id}), 201

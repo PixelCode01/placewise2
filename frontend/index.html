@@ -286,6 +286,16 @@
             text-transform: uppercase;
         }
 
+        /* Status history under the badge on My Applications */
+        .app-timeline {
+            list-style: none;
+            margin: 0.5rem 0 0;
+            padding: 0 0 0 0.75rem;
+            border-left: 2px solid var(--border-color);
+            font-size: 0.78rem;
+        }
+        .app-timeline li { display: flex; gap: 0.5rem; line-height: 1.6; }
+
         .status-approved, .status-placed, .status-active, .status-offer {
             background-color: var(--accent-forest-light);
             border: 1px solid #D3EADD;

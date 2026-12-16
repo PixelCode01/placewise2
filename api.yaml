@@ -683,7 +683,7 @@ paths:
       - bearerAuth: []
       responses:
         '200':
-          description: Student application list
+          description: The student's applications. Each has a timeline, a list of {status, at} for every step so far.
       tags:
       - Student
   /student/applications/export:

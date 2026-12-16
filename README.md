@@ -29,7 +29,7 @@ A campus placement portal with three roles: the institute's placement cell (admi
 - Register, fill in a profile and upload a resume (PDF, DOC or DOCX, up to 5 MB)
 - Browse approved drives they're eligible for and apply (eligibility and duplicates are checked). Drives closing within a week are marked
 - Once placed, a student can't apply to more drives (the one-offer rule; set `ONE_OFFER_POLICY=false` to turn it off)
-- Track application status, interviews and feedback, export their history to CSV, and check how well their resume matches a drive
+- Track application status, with the date of every step (applied, shortlisted, interview, offer), interviews and feedback, export their history to CSV, and check how well their resume matches a drive
 
 ## Stack
 

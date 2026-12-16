@@ -62,6 +62,12 @@ const MyApplications = {
                             <td class="text-muted small">{{ app.interview_date ? app.interview_date.substring(0, 16).replace('T', ' ') : '-' }}</td>
                             <td>
                                 <span class="status-badge" :class="'status-' + app.status">{{ app.status }}</span>
+                                <ol v-if="app.timeline && app.timeline.length > 1" class="app-timeline">
+                                    <li v-for="(step, i) in app.timeline" :key="i">
+                                        <span class="text-capitalize">{{ step.status }}</span>
+                                        <span v-if="step.at" class="text-muted">{{ shortDate(step.at) }}</span>
+                                    </li>
+                                </ol>
                             </td>
                             <td class="small text-muted">{{ app.company_feedback || '-' }}</td>
                         </tr>
@@ -88,6 +94,10 @@ const MyApplications = {
         this.loading = false
     },
     methods: {
+        shortDate(iso) {
+            const d = new Date(iso)
+            return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+        },
         async exportCsv() {
             this.exporting = true
             this.alertMsg = ''

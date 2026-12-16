@@ -196,6 +196,7 @@ def update_application_status(app_id):
                 'allowed': allowed
             }), 400
         application.status = new_status
+        application.record(new_status)
 
     if feedback:
         application.company_feedback = feedback

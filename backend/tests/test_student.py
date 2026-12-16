@@ -150,3 +150,6 @@ def test_placed_student_cannot_apply_again(client, app):
 
     app.config['ONE_OFFER_POLICY'] = False
     assert client.post(f'/api/student/drives/{d_id}/apply', headers=headers).status_code == 201
+    apps = client.get('/api/student/applications', headers=headers).json
+    new = next(a for a in apps if a['drive_id'] == d_id)
+    assert [e['status'] for e in new['timeline']] == ['applied']
