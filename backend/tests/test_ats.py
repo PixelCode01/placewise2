@@ -67,3 +67,8 @@ def test_ats_branch_with_all_in_name():
     result = run_ats_check(student, drive)
     assert result['eligible'] is False
     assert result['recommendation'] == 'not eligible'
+
+
+def test_single_letter_c():
+    assert extract_keywords("c on arm microcontrollers") == ['c', 'embedded systems']
+    assert extract_keywords("c++ and c# only") == ['c++', 'c#']

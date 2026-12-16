@@ -102,11 +102,19 @@ const BrowseDrives = {
                         <div v-if="atsResults[drive.id]" class="mb-3 p-2 rounded small" style="background-color: var(--accent-forest-light); border: 1px solid #D3EADD;">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="fw-semibold" style="color: var(--accent-forest);">ATS Match Score</span>
-                                <span class="fw-bold" style="color: var(--accent-forest);">{{ atsResults[drive.id].match_score }}%</span>
+                                <span v-if="atsResults[drive.id].matched_skills.length || atsResults[drive.id].missing_skills.length" class="fw-bold" style="color: var(--accent-forest);">{{ atsResults[drive.id].match_score }}%</span>
                             </div>
-                            <div class="text-muted" style="font-size: 0.78rem;">
-                                Matched keywords: {{ atsResults[drive.id].matched_keywords.slice(0, 4).join(', ') || 'None' }}
+                            <div v-if="!atsResults[drive.id].matched_skills.length && !atsResults[drive.id].missing_skills.length" class="text-muted" style="font-size: 0.78rem;">
+                                The job description doesn't name any skills to compare.
                             </div>
+                            <template v-else>
+                                <div class="text-muted" style="font-size: 0.78rem;">
+                                    You have: {{ atsResults[drive.id].matched_skills.join(', ') || 'none of them' }}
+                                </div>
+                                <div v-if="atsResults[drive.id].missing_skills.length" style="font-size: 0.78rem; color: #7b2d2d;">
+                                    Not on your profile: {{ atsResults[drive.id].missing_skills.join(', ') }}
+                                </div>
+                            </template>
                         </div>
 
                         <div class="d-flex gap-2 mt-auto">
