@@ -73,8 +73,8 @@ const AdminDashboard = {
             <div v-if="stats.pending_companies > 0 || stats.pending_drives > 0" class="alert alert-warning mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <strong>Action Required:</strong>
-                    <span v-if="stats.pending_companies > 0"> {{ stats.pending_companies }} company account(s) pending approval.</span>
-                    <span v-if="stats.pending_drives > 0"> {{ stats.pending_drives }} placement drive(s) pending review.</span>
+                    <span v-if="stats.pending_companies > 0" class="ms-1">{{ stats.pending_companies }} company account(s) pending approval.</span>
+                    <span v-if="stats.pending_drives > 0" class="ms-1">{{ stats.pending_drives }} placement drive(s) pending review.</span>
                 </div>
                 <div class="d-flex gap-2">
                     <router-link v-if="stats.pending_companies > 0" to="/admin/companies" class="btn btn-sm btn-outline-primary">Review Companies</router-link>
