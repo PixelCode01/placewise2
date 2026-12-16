@@ -90,6 +90,8 @@ def test_create_drive_validates_input(client, app):
     base = {"job_title": "SDE", "application_deadline": deadline}
     assert post({**base, "eligibility_cgpa": "high"}).status_code == 400
     assert post({**base, "eligibility_cgpa": 12}).status_code == 400
+    assert post({**base, "eligibility_cgpa": "nan"}).status_code == 400
+    assert post({**base, "eligibility_cgpa": "-inf"}).status_code == 400
     assert post({**base, "eligibility_year": 2.5}).status_code == 400
     assert post({**base, "application_deadline": 20260101}).status_code == 400
     assert post({**base, "job_title": "   "}).status_code == 400

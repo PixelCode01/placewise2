@@ -1,4 +1,5 @@
 """Small helpers for checking request values. Each returns (value, error)."""
+import math
 
 
 def parse_number(value, field, kind=float, low=None, high=None):
@@ -10,6 +11,8 @@ def parse_number(value, field, kind=float, low=None, high=None):
         number = kind(value)
     except (TypeError, ValueError):
         return None, f'{field} must be a {"whole number" if kind is int else "number"}'
+    if not math.isfinite(number):  # float("nan") passes every range check
+        return None, f'{field} must be a number'
     if kind is int and isinstance(value, float) and not value.is_integer():
         return None, f'{field} must be a whole number'
     if (low is not None and number < low) or (high is not None and number > high):
