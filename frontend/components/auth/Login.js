@@ -1,9 +1,10 @@
 const Login = {
+    components: { AuthPanel },
     template: `
     <div class="container py-4">
         <div class="row g-0 shadow-sm rounded overflow-hidden border" style="max-width: 900px; margin: 2rem auto; background-color: var(--bg-surface); border-color: var(--border-color) !important;">
             <div class="col-md-6 d-none d-md-block p-0">
-                <img src="assets/images/login_bg.png" class="w-100 h-100" style="object-fit: cover; min-height: 480px;" alt="Placement Portal">
+                <auth-panel title="Placements for your whole campus, in one place"></auth-panel>
             </div>
             <div class="col-md-6">
                 <div class="p-4 p-md-5">

@@ -1,9 +1,10 @@
 const Register = {
+    components: { AuthPanel },
     template: `
     <div class="container py-4">
         <div class="row g-0 shadow-sm rounded overflow-hidden border" style="max-width: 960px; margin: 1.5rem auto; background-color: var(--bg-surface); border-color: var(--border-color) !important;">
             <div class="col-md-5 d-none d-md-block p-0">
-                <img src="assets/images/register_bg.png" class="w-100 h-100" style="object-fit: cover; min-height: 540px;" alt="Placement Portal Register">
+                <auth-panel title="Create your account"></auth-panel>
             </div>
             <div class="col-md-7">
                 <div class="p-4 p-md-5">

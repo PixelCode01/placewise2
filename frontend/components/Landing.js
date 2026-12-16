@@ -4,7 +4,6 @@ const Landing = {
         <!-- Hero Section -->
         <div class="container pt-4">
             <div class="hero-section">
-                <img src="assets/images/hero.png?v=4" alt="Campus Placement" class="hero-img">
                 <div class="hero-overlay">
                     <div class="hero-text">
                         <p class="hero-sub">Training & Placement Cell</p>
@@ -152,7 +151,11 @@ const Landing = {
     },
     async mounted() {
         document.title = 'Placewise | Campus Placement Portal'
-        const data = await fetch('/api/auth/public/stats').then(r => r.json())
-        if (!data.error) this.stats = data
+        try {
+            const data = await fetch('/api/auth/public/stats').then(r => r.json())
+            if (!data.error) this.stats = data
+        } catch (e) {
+            // stats are optional; the page works without them
+        }
     }
 }
