@@ -7,7 +7,7 @@ from models import User, Student, PlacementDrive, Application
 from datetime import date
 import os
 from werkzeug.utils import secure_filename
-from eligibility import check_drive, check_drive_dict
+from eligibility import check_drive, check_drive_dict, placed_reason
 
 student_bp = Blueprint('student', __name__)
 
@@ -174,6 +174,7 @@ def browse_drives():
         cache_set(cache_key, drives_raw, ttl=300)
 
     applied_ids = {a.drive_id for a in student.applications.all()}
+    placed = placed_reason(student)
 
     if search:
         term = search.lower()
@@ -184,7 +185,7 @@ def browse_drives():
     for d in drives_raw:
         d = dict(d)
         d['already_applied'] = d['id'] in applied_ids
-        eligible, reasons = check_drive_dict(student, d)
+        eligible, reasons = check_drive_dict(student, d, placed)
         d['eligible'] = eligible
         d['ineligible_reasons'] = reasons
         if eligible_only and not eligible:
@@ -215,7 +216,7 @@ def apply(drive_id=None):
     if drive.application_deadline < date.today():
         return jsonify({'error': 'application deadline has passed'}), 400
 
-    eligible, reasons = check_drive(student, drive)
+    eligible, reasons = check_drive(student, drive, placed_reason(student))
     if not eligible:
         return jsonify({'error': 'eligibility criteria not met', 'reasons': reasons}), 400
 

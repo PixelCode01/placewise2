@@ -1,4 +1,8 @@
-"""Whether a student meets a drive's CGPA, branch and year rules."""
+"""Whether a student meets a drive's CGPA, branch and year rules, and the
+institute's one-offer rule."""
+from flask import current_app
+
+from models import Placement
 
 OPEN_TO_ALL = {'all', 'any', 'all branches', 'any branch'}
 
@@ -34,9 +38,25 @@ def check(student, cgpa=None, branch=None, year=None):
     return not reasons, reasons
 
 
-def check_drive(student, drive):
-    return check(student, drive.eligibility_cgpa, drive.eligibility_branch, drive.eligibility_year)
+def placed_reason(student):
+    """A reason the student can't apply, if they're placed and the one-offer
+    rule is on; otherwise None."""
+    if not current_app.config.get('ONE_OFFER_POLICY', True):
+        return None
+    placement = Placement.query.filter_by(student_id=student.id).first()
+    if placement is None:
+        return None
+    company = placement.application.drive.company.name if placement.application else 'a company'
+    return f'You have accepted an offer ({placement.job_title} at {company}), so you can\'t apply to more drives'
 
 
-def check_drive_dict(student, d):
-    return check(student, d.get('eligibility_cgpa'), d.get('eligibility_branch'), d.get('eligibility_year'))
+def check_drive(student, drive, placed=None):
+    """placed is placed_reason(student), passed in so a list of drives only
+    looks it up once."""
+    eligible, reasons = check(student, drive.eligibility_cgpa, drive.eligibility_branch, drive.eligibility_year)
+    return (False, [placed] + reasons) if placed else (eligible, reasons)
+
+
+def check_drive_dict(student, d, placed=None):
+    eligible, reasons = check(student, d.get('eligibility_cgpa'), d.get('eligibility_branch'), d.get('eligibility_year'))
+    return (False, [placed] + reasons) if placed else (eligible, reasons)

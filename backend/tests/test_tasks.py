@@ -6,8 +6,10 @@ from tasks.reminders import is_eligible, send_interview_reminders
 from tasks.reports import generate_monthly_report
 from tasks.exports import export_company_drive_csv
 
-def test_reminder_eligibility_logic():
+def test_reminder_eligibility_logic(app):  # app: is_eligible looks up placements
+
     class S:
+        id = 0
         cgpa = 8.5
         branch = "CSE"
         year = 4
@@ -21,6 +23,7 @@ def test_reminder_eligibility_logic():
     assert eligible is True
 
     class S_low:
+        id = 0
         cgpa = 6.0
         branch = "CSE"
         year = 4

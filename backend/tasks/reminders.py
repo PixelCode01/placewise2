@@ -4,7 +4,7 @@ from datetime import date, timedelta
 import smtplib
 from email.mime.text import MIMEText
 from flask import current_app
-from eligibility import check_drive
+from eligibility import check_drive, placed_reason
 
 
 def send_email(to, subject, body):
@@ -90,4 +90,5 @@ def send_interview_reminders():
 
 
 def is_eligible(student, drive):
-    return check_drive(student, drive)
+    # placed students aren't reminded about drives they can't apply to
+    return check_drive(student, drive, placed_reason(student))

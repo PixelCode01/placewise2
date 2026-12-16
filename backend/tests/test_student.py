@@ -119,3 +119,34 @@ def test_all_branches_eligibility(client, app):
     app_res = client.post(f'/api/student/drives/{d_id}/apply', headers=headers)
     assert app_res.status_code == 201
 
+
+
+def test_placed_student_cannot_apply_again(client, app):
+    from models import Placement
+    su_id, s_id, d_id = setup_student_and_drive(app)
+    with app.app_context():
+        drive = db.session.get(PlacementDrive, d_id)
+        other = PlacementDrive(company_id=drive.company_id, job_title="Data Analyst", status="approved",
+                               application_deadline=date.today() + timedelta(days=5))
+        db.session.add(other)
+        db.session.flush()
+        accepted = Application(student_id=s_id, drive_id=other.id, status="placed")
+        db.session.add(accepted)
+        db.session.flush()
+        db.session.add(Placement(application_id=accepted.id, student_id=s_id, company_id=drive.company_id,
+                                 job_title="Data Analyst"))
+        db.session.commit()
+
+    token = client.post('/api/auth/login', json={"email": "stud@hire.com", "password": "pass123"}).json['access_token']
+    headers = {'Authorization': f'Bearer {token}'}
+
+    listed = {d['id']: d for d in client.get('/api/student/drives', headers=headers).json}
+    assert listed[d_id]['eligible'] is False
+    assert 'Data Analyst at HireCo' in listed[d_id]['ineligible_reasons'][0]
+
+    res = client.post(f'/api/student/drives/{d_id}/apply', headers=headers)
+    assert res.status_code == 400
+    assert "accepted an offer" in res.json['reasons'][0]
+
+    app.config['ONE_OFFER_POLICY'] = False
+    assert client.post(f'/api/student/drives/{d_id}/apply', headers=headers).status_code == 201

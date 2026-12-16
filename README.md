@@ -27,7 +27,8 @@ A campus placement portal with three roles: the institute's placement cell (admi
 
 **Student**
 - Register, fill in a profile and upload a resume (PDF, DOC or DOCX, up to 5 MB)
-- Browse approved drives they're eligible for and apply (eligibility and duplicates are checked)
+- Browse approved drives they're eligible for and apply (eligibility and duplicates are checked). Drives closing within a week are marked
+- Once placed, a student can't apply to more drives (the one-offer rule; set `ONE_OFFER_POLICY=false` to turn it off)
 - Track application status, interviews and feedback, export their history to CSV, and check how well their resume matches a drive
 
 ## Stack
@@ -86,6 +87,7 @@ All optional for local use:
 | `REDIS_URL` | `redis://localhost:6379/1` |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | `redis://localhost:6379/0` |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_EMAIL` | used by the reminder and report tasks |
+| `ONE_OFFER_POLICY` | `true`: placed students can't apply to more drives or get deadline reminders |
 
 Resumes are stored in `backend/instance/resumes/` and CSV exports in `backend/instance/exports/`, both under random file names and outside the folder Flask serves publicly. An upload has to really be a PDF or Word file, not just be named like one, and uploading a new resume deletes the old one. Exports are deleted after a day.
 

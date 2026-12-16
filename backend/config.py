@@ -46,6 +46,8 @@ class Config:
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD', '')
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_USERNAME', 'noreply@ppa.com')
     ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@ppa.com')
+    # Placed students can't apply to more drives. Set ONE_OFFER_POLICY=false to allow it.
+    ONE_OFFER_POLICY = os.environ.get('ONE_OFFER_POLICY', 'true').lower() != 'false'
 
     CELERYBEAT_SCHEDULE = {
         'daily-reminders': {

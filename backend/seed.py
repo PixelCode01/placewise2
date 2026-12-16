@@ -94,7 +94,7 @@ def _seed():
 DEMO_COMPANIES = [
     ('hr@brightpath.example', 'Brightpath Analytics', 'Data & Analytics', 'Pune, India', [
         ('Data Analyst', 'SQL, dashboards and reporting for retail clients.', 'Computer Science, IT', 7.0, '9 LPA', 21),
-        ('Machine Learning Intern', 'Six-month internship on forecasting models in Python.', 'Computer Science', 8.0, '45k/month', 10),
+        ('Machine Learning Intern', 'Six-month internship on forecasting models in Python.', 'Computer Science', 8.0, '45k/month', 5),
     ]),
     ('jobs@ironleaf.example', 'Ironleaf Systems', 'Embedded Systems', 'Chennai, India', [
         ('Firmware Engineer', 'C on ARM microcontrollers for industrial sensors.', 'ECE, EEE', 7.0, '11 LPA', 14),
@@ -114,8 +114,8 @@ DEMO_STUDENTS = [
 ]
 # (student index, drive title, status)
 DEMO_APPLICATIONS = [
-    (0, 'Data Analyst', 'placed'), (0, 'Machine Learning Intern', 'interview'),
-    (1, 'Full Stack Developer', 'offer'), (1, 'Data Analyst', 'shortlisted'),
+    (0, 'Data Analyst', 'offer'), (0, 'Machine Learning Intern', 'interview'),
+    (1, 'Full Stack Developer', 'placed'), (1, 'Data Analyst', 'shortlisted'),
     (2, 'Firmware Engineer', 'placed'), (3, 'Full Stack Developer', 'applied'),
     (3, 'Data Analyst', 'rejected'), (4, 'Firmware Engineer', 'shortlisted'),
     (5, 'Data Analyst', 'applied'),
