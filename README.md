@@ -4,6 +4,8 @@
 
 A campus placement portal with three roles: the institute's placement cell (admin), recruiting companies, and students. It's a Flask REST API with a Vue 3 single-page frontend, Redis caching and Celery for background jobs.
 
+**[Live demo](https://pixelcode01.github.io/placewise2/)**: the seeded demo data, read-only. Sign in as a student, recruiter or admin from the bar at the top.
+
 ![Student applies to a drive, a company shortlists an applicant, an admin approves a company](docs/demo.gif)
 
 | Admin | Company | Student |
