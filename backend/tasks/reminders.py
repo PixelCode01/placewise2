@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import smtplib
 from email.mime.text import MIMEText
 from flask import current_app
+from eligibility import check_drive
 
 
 def send_email(to, subject, body):
@@ -89,15 +90,4 @@ def send_interview_reminders():
 
 
 def is_eligible(student, drive):
-    if drive.eligibility_cgpa and (student.cgpa is None or student.cgpa < drive.eligibility_cgpa):
-        return False, []
-    if drive.eligibility_branch:
-        branch_str = drive.eligibility_branch.strip()
-        if 'all' not in branch_str.lower() and 'any' not in branch_str.lower():
-            allowed = [b.strip().lower() for b in branch_str.split(',') if b.strip()]
-            student_b = (student.branch or '').strip().lower()
-            if not student_b or student_b not in allowed:
-                return False, []
-    if drive.eligibility_year and (student.year is None or student.year != drive.eligibility_year):
-        return False, []
-    return True, []
+    return check_drive(student, drive)

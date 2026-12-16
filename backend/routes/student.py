@@ -7,6 +7,7 @@ from models import User, Student, PlacementDrive, Application
 from datetime import date
 import os
 from werkzeug.utils import secure_filename
+from eligibility import check_drive, check_drive_dict
 
 student_bp = Blueprint('student', __name__)
 
@@ -183,7 +184,7 @@ def browse_drives():
     for d in drives_raw:
         d = dict(d)
         d['already_applied'] = d['id'] in applied_ids
-        eligible, reasons = check_eligibility_from_dict(student, d)
+        eligible, reasons = check_drive_dict(student, d)
         d['eligible'] = eligible
         d['ineligible_reasons'] = reasons
         if eligible_only and not eligible:
@@ -191,43 +192,6 @@ def browse_drives():
         result.append(d)
 
     return jsonify(result), 200
-
-def check_eligibility(student, drive):
-    reasons = []
-    if drive.eligibility_cgpa and (not student.cgpa or student.cgpa < drive.eligibility_cgpa):
-        reasons.append(f'Min CGPA {drive.eligibility_cgpa} required (yours: {student.cgpa or "not set"})')
-    if drive.eligibility_branch:
-        branch_str = drive.eligibility_branch.strip()
-        if 'all' not in branch_str.lower() and 'any' not in branch_str.lower():
-            if not student.branch:
-                reasons.append(f'Branch not set on your profile (required: {drive.eligibility_branch})')
-            else:
-                allowed = [b.strip().lower() for b in branch_str.split(',') if b.strip()]
-                student_branch = student.branch.strip().lower()
-                if student_branch not in allowed:
-                    reasons.append(f'Branch must be one of: {drive.eligibility_branch}')
-    if drive.eligibility_year and student.year and student.year != drive.eligibility_year:
-        reasons.append(f'Year {drive.eligibility_year} required (yours: {student.year})')
-    return len(reasons) == 0, reasons
-
-def check_eligibility_from_dict(student, d):
-    reasons = []
-    if d.get('eligibility_cgpa') and (not student.cgpa or student.cgpa < d['eligibility_cgpa']):
-        reasons.append(f'Min CGPA {d["eligibility_cgpa"]} required (yours: {student.cgpa or "not set"})')
-    if d.get('eligibility_branch'):
-        branch_str = d['eligibility_branch'].strip()
-        if 'all' not in branch_str.lower() and 'any' not in branch_str.lower():
-            if not student.branch:
-                reasons.append(f'Branch not set on your profile (required: {d["eligibility_branch"]})')
-            else:
-                allowed = [b.strip().lower() for b in branch_str.split(',') if b.strip()]
-                student_branch = (student.branch or '').strip().lower()
-                if student_branch not in allowed:
-                    reasons.append(f'Branch must be one of: {d["eligibility_branch"]}')
-    if d.get('eligibility_year') and student.year and student.year != d['eligibility_year']:
-        reasons.append(f'Year {d["eligibility_year"]} required (yours: {student.year})')
-    return len(reasons) == 0, reasons
-
 
 @student_bp.route('/drives/<int:drive_id>/apply', methods=['POST'])
 @student_bp.route('/apply', methods=['POST'])
@@ -251,7 +215,7 @@ def apply(drive_id=None):
     if drive.application_deadline < date.today():
         return jsonify({'error': 'application deadline has passed'}), 400
 
-    eligible, reasons = check_eligibility(student, drive)
+    eligible, reasons = check_drive(student, drive)
     if not eligible:
         return jsonify({'error': 'eligibility criteria not met', 'reasons': reasons}), 400
 
