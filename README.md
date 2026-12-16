@@ -4,6 +4,10 @@
 
 A campus placement portal with three roles: the institute's placement cell (admin), recruiting companies, and students. It's a Flask REST API with a Vue 3 single-page frontend, Redis caching and Celery for background jobs.
 
+![Student applies to a drive, a company shortlists an applicant, an admin approves a company](docs/demo.gif)
+
+The recording is the demo data from `python seed.py --demo`: a student applies to a drive, a company shortlists an applicant, and the placement cell approves a new company.
+
 | Admin | Company | Student |
 | --- | --- | --- |
 | ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Applicant management](docs/screenshots/company-applications.png) | ![Browsing drives](docs/screenshots/student-drives.png) |
