@@ -17,7 +17,7 @@ A campus placement portal with three roles: the institute's placement cell (admi
 **Admin**
 - Approve or reject company sign-ups and the placement drives companies submit
 - Search, deactivate or blacklist students and companies
-- See charts of applications and placements
+- See charts of applications and placements, and the placement rate per branch (downloadable as CSV)
 
 **Company**
 - Register (an admin approves the account)

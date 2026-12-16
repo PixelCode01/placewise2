@@ -44,7 +44,7 @@ th { background: #f1f5f9; } tr:nth-child(even) { background: #f8f9fa; }
 """
 
 
-from datetime import datetime, timezone, date
+from datetime import timezone
 
 @celery.task(name='tasks.reports.generate_monthly_report')
 def generate_monthly_report():

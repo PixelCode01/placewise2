@@ -192,7 +192,8 @@ from sqlalchemy import func
 @role_required('admin')
 def get_chart_data():
     from models import Placement
-    hired_students = db.session.query(func.count(Placement.id)).scalar() or 0
+    # students, not placements: with the one-offer rule off a student can have two
+    hired_students = db.session.query(func.count(func.distinct(Placement.student_id))).scalar() or 0
     total_students = db.session.query(func.count(Student.id)).scalar() or 0
     unplaced_students = max(0, total_students - hired_students)
 
@@ -216,6 +217,24 @@ def get_chart_data():
             'data': drive_counts
         }
     }), 200
+
+@admin_bp.route('/stats/branches', methods=['GET'])
+@role_required('admin')
+def branch_stats():
+    """Students, placed students and placement rate per branch."""
+    from models import Placement
+    placed_ids = {sid for (sid,) in db.session.query(Placement.student_id).distinct()}
+    rows = {}
+    for student_id, branch in db.session.query(Student.id, Student.branch):
+        name = (branch or '').strip() or 'Not set'
+        row = rows.setdefault(name.lower(), {'branch': name, 'students': 0, 'placed': 0})
+        row['students'] += 1
+        row['placed'] += student_id in placed_ids
+    result = sorted(rows.values(), key=lambda r: (-r['students'], r['branch']))
+    for row in result:
+        row['rate'] = round(100 * row['placed'] / row['students'])
+    return jsonify(result), 200
+
 
 @admin_bp.route('/students/<int:student_id>', methods=['GET'])
 @role_required('admin')

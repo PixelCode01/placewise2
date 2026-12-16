@@ -142,11 +142,42 @@ const AdminDashboard = {
                     </div>
                 </div>
             </div>
+
+            <div v-if="branches.length" class="card mt-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="card-title mb-0">Placements by Branch</h5>
+                        <button class="btn btn-outline-secondary btn-sm" @click="downloadBranches">Download CSV</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr><th>Branch</th><th class="text-end">Students</th><th class="text-end">Placed</th><th style="width: 40%;">Placement rate</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in branches" :key="row.branch">
+                                    <td>{{ row.branch }}</td>
+                                    <td class="text-end">{{ row.students }}</td>
+                                    <td class="text-end">{{ row.placed }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="flex-grow-1 rounded" style="height: 8px; background: var(--border-color);">
+                                                <div class="rounded" :style="{ width: row.rate + '%', height: '8px', background: 'var(--accent-forest)' }"></div>
+                                            </div>
+                                            <span class="small text-muted" style="min-width: 3em;">{{ row.rate }}%</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
     `,
     data() {
-        return { stats: {}, loading: true, charts: {} }
+        return { stats: {}, loading: true, charts: {}, branches: [] }
     },
     async mounted() {
         document.title = 'Admin Dashboard | Placewise'
@@ -157,8 +188,26 @@ const AdminDashboard = {
         this.$nextTick(() => {
             this.loadChartData()
         })
+        const branches = await api('/api/admin/stats/branches')
+        if (Array.isArray(branches)) this.branches = branches
     },
     methods: {
+        downloadBranches() {
+            // branch names are typed by students: keep spreadsheets from running them as formulas
+            const quote = v => {
+                let text = String(v)
+                if (/^[=+\-@]/.test(text)) text = "'" + text
+                return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
+            }
+            const lines = [['Branch', 'Students', 'Placed', 'Placement rate (%)']]
+                .concat(this.branches.map(r => [r.branch, r.students, r.placed, r.rate]))
+                .map(row => row.map(quote).join(','))
+            const link = document.createElement('a')
+            link.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }))
+            link.download = `placements-by-branch-${new Date().toISOString().slice(0, 10)}.csv`
+            link.click()
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+        },
         async loadChartData() {
             try {
                 const response = await api('/api/admin/stats/charts', { method: 'GET' });

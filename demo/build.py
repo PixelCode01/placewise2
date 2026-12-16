@@ -75,6 +75,7 @@ def main(out):
         else:
             get(role, "/api/admin/dashboard", token)
             get(role, "/api/admin/stats/charts", token)
+            get(role, "/api/admin/stats/branches", token)
             get(role, "/api/admin/companies", token)
             get(role, "/api/admin/drives", token)
             get(role, "/api/admin/placements", token)

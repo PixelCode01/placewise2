@@ -1,7 +1,8 @@
 import json
 from werkzeug.security import generate_password_hash
 from extensions import db
-from models import User, Company, Student, PlacementDrive
+from datetime import date, timedelta
+from models import User, Company, Student, PlacementDrive, Application
 
 def create_admin(app):
     with app.app_context():
@@ -111,3 +112,36 @@ def test_admin_lists_page_when_asked(client, app):
     blacklisted = client.get('/api/admin/students?status=blacklisted&page=1', headers=auth).json
     assert [s['full_name'] for s in blacklisted['items']] == ['Student 0']
     assert client.get('/api/admin/students?status=active&page=1', headers=auth).json['total'] == 6
+
+
+def test_branch_stats(client, app):
+    from models import Placement
+    with app.app_context():
+        cu = User(email="br_comp@test.com", password_hash=generate_password_hash("pass"), role="company")
+        db.session.add(cu)
+        db.session.flush()
+        c = Company(user_id=cu.id, name="BranchCo", approval_status="approved")
+        db.session.add(c)
+        db.session.flush()
+        d = PlacementDrive(company_id=c.id, job_title="Dev", status="approved",
+                           application_deadline=date.today() + timedelta(days=5))
+        db.session.add(d)
+        students = []
+        for i, branch in enumerate(["CSE", "cse ", "ECE", None]):
+            u = User(email=f"br{i}@test.com", password_hash=generate_password_hash("pass"), role="student")
+            db.session.add(u)
+            db.session.flush()
+            s = Student(user_id=u.id, full_name=f"S{i}", branch=branch)
+            db.session.add(s)
+            students.append(s)
+        db.session.flush()
+        a = Application(student_id=students[0].id, drive_id=d.id, status="placed")
+        db.session.add(a)
+        db.session.flush()
+        db.session.add(Placement(application_id=a.id, student_id=students[0].id, company_id=c.id, job_title="Dev"))
+        db.session.commit()
+
+    headers = {'Authorization': f'Bearer {get_admin_token(client, app)}'}
+    rows = client.get('/api/admin/stats/branches', headers=headers).json
+    assert rows[0] == {'branch': 'CSE', 'students': 2, 'placed': 1, 'rate': 50}
+    assert {'branch': 'Not set', 'students': 1, 'placed': 0, 'rate': 0} in rows
