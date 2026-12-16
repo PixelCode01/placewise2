@@ -172,7 +172,20 @@ def update_application_status(app_id):
     if application.drive.company_id != company.id:
         return jsonify({'error': 'not your application'}), 403
 
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({'error': 'JSON object required'}), 400
+    joining_date = None
+    if data.get('joining_date'):
+        try:
+            joining_date = date.fromisoformat(str(data['joining_date']))
+        except ValueError:
+            return jsonify({'error': 'invalid joining_date format, use YYYY-MM-DD'}), 400
+    feedback = data.get('feedback') or data.get('company_feedback')
+    if feedback is not None:
+        feedback, error = parse_text(feedback, 'feedback', 2000)
+        if error:
+            return jsonify({'error': error}), 400
     new_status = data.get('status')
     allowed = ALLOWED_TRANSITIONS.get(application.status, [])
 
@@ -184,14 +197,14 @@ def update_application_status(app_id):
             }), 400
         application.status = new_status
 
-    if 'feedback' in data or 'company_feedback' in data:
-        application.company_feedback = data.get('feedback') or data.get('company_feedback') or application.company_feedback
+    if feedback:
+        application.company_feedback = feedback
 
     if application.status == 'interview':
         raw = data.get('interview_date')
         if raw:
             try:
-                application.interview_date = datetime.fromisoformat(raw)
+                application.interview_date = datetime.fromisoformat(str(raw))
             except ValueError:
                 return jsonify({'error': 'invalid interview_date format, use ISO 8601'}), 400
 
@@ -204,7 +217,7 @@ def update_application_status(app_id):
                 company_id=company.id,
                 job_title=application.drive.job_title,
                 salary=data.get('salary') or application.drive.salary,
-                joining_date=datetime.fromisoformat(data['joining_date']).date() if data.get('joining_date') else None,
+                joining_date=joining_date,
                 offer_letter_path=data.get('offer_letter_path')
             )
             db.session.add(p)

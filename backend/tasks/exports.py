@@ -7,6 +7,26 @@ from models import Student, Application, PlacementDrive
 from flask import current_app
 
 EXPORT_MAX_AGE = 24 * 3600
+FORMULA_START = ('=', '+', '-', '@', '\t', '\r')
+
+
+def csv_cell(value):
+    """Stop spreadsheet apps from running text a student typed as a formula.
+
+    A skill or name like =HYPERLINK(...) is executed by Excel when the
+    recruiter opens the export. A leading apostrophe makes it plain text.
+    """
+    if isinstance(value, str) and value.startswith(FORMULA_START):
+        return "'" + value
+    return value
+
+
+class SafeWriter:
+    def __init__(self, f):
+        self._writer = csv.writer(f)
+
+    def writerow(self, row):
+        self._writer.writerow([csv_cell(v) for v in row])
 
 
 def export_dir():
@@ -40,7 +60,7 @@ def export_student_csv(self, student_id):
     filepath, url = new_export_file(f'applications_{student_id}')
 
     with open(filepath, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.writer(f)
+        writer = SafeWriter(f)
         writer.writerow(['Application ID', 'Company', 'Job Title', 'Applied On', 'Status', 'Interview Date', 'Feedback'])
         for a in apps:
             applied_str = a.applied_at.strftime('%Y-%m-%d') if a.applied_at else ''
@@ -69,7 +89,7 @@ def export_company_drive_csv(self, company_id, drive_id):
     filepath, url = new_export_file(f'drive_{drive_id}_applicants')
 
     with open(filepath, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.writer(f)
+        writer = SafeWriter(f)
         writer.writerow(['Application ID', 'Student Name', 'Email', 'Branch', 'CGPA', 'Graduation Year', 'Phone', 'Skills', 'Status', 'Applied On', 'Interview Date', 'Recruiter Notes'])
         for a in apps:
             student = a.student

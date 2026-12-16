@@ -56,3 +56,33 @@ def test_interview_reminder_task(app):
         result = send_interview_reminders()
         assert "Interview reminders sent" in result
 
+
+
+def test_drive_export_does_not_let_cells_run_as_formulas(app):
+    import csv
+    with app.app_context():
+        cu = User(email="exp_comp@test.com", password_hash=generate_password_hash("pass"), role="company")
+        su = User(email="exp_student@test.com", password_hash=generate_password_hash("pass"), role="student")
+        db.session.add_all([cu, su])
+        db.session.flush()
+        c = Company(user_id=cu.id, name="ExportCo", approval_status="approved")
+        s = Student(user_id=su.id, full_name="=HYPERLINK(\"http://x\",\"cv\")", skills="@SUM(1+1), Python", phone="+91 98765 43210")
+        db.session.add_all([c, s])
+        db.session.flush()
+        d = PlacementDrive(company_id=c.id, job_title="Analyst", status="approved",
+                           application_deadline=date.today() + timedelta(days=5))
+        db.session.add(d)
+        db.session.flush()
+        db.session.add(Application(student_id=s.id, drive_id=d.id, status="applied"))
+        db.session.commit()
+
+        result = export_company_drive_csv(c.id, d.id)
+        name = result['file'].rsplit('/', 1)[1]
+        import os
+        from tasks.exports import export_dir
+        with open(os.path.join(export_dir(), name), newline='', encoding='utf-8') as f:
+            rows = list(csv.DictReader(f))
+        assert rows[0]['Student Name'] == "'=HYPERLINK(\"http://x\",\"cv\")"
+        assert rows[0]['Skills'] == "'@SUM(1+1), Python"
+        assert rows[0]['Phone'] == "'+91 98765 43210"
+        assert rows[0]['Status'] == "applied"

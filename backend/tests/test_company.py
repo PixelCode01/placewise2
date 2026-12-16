@@ -108,3 +108,41 @@ def test_company_profile_update_validates_input(client, app):
     res = put({"industry": "  Software ", "location": "Pune"})
     assert res.status_code == 200
     assert res.json['industry'] == 'Software'
+
+
+def application_for(app, company_id, skills="Python", name="Bob Test"):
+    with app.app_context():
+        drive = PlacementDrive(company_id=company_id, job_title="Engineer", status="approved",
+                               application_deadline=date.today() + timedelta(days=10))
+        su = User(email="applicant@ppa.com", password_hash=generate_password_hash("pass"), role="student")
+        db.session.add_all([drive, su])
+        db.session.flush()
+        s = Student(user_id=su.id, full_name=name, branch="CSE", cgpa=8.0, year=4, skills=skills)
+        db.session.add(s)
+        db.session.flush()
+        a = Application(student_id=s.id, drive_id=drive.id, status="offer")
+        db.session.add(a)
+        db.session.commit()
+        return drive.id, a.id
+
+
+def test_status_update_rejects_bad_input_instead_of_crashing(client, app):
+    headers = company_headers(client, app)
+    with app.app_context():
+        company_id = Company.query.filter_by(name="TechCorp").one().id
+    _, app_id = application_for(app, company_id)
+    url = f'/api/company/applications/{app_id}/status'
+
+    res = client.patch(url, json={"status": "placed", "joining_date": "next monday"}, headers=headers)
+    assert res.status_code == 400
+    assert 'joining_date' in res.json['error']
+
+    assert client.patch(url, json=["placed"], headers=headers).status_code == 400
+    assert client.patch(url, json={"feedback": "x" * 2001}, headers=headers).status_code == 400
+
+    res = client.patch(url, json={"status": "placed", "joining_date": "2026-07-01", "feedback": "Welcome"}, headers=headers)
+    assert res.status_code == 200
+    with app.app_context():
+        placement = Placement.query.filter_by(application_id=app_id).one()
+        assert placement.joining_date == date(2026, 7, 1)
+        assert db.session.get(Application, app_id).company_feedback == "Welcome"
