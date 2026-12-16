@@ -111,3 +111,7 @@ pytest
 ```
 
 The tests use an in-memory database and don't need Redis.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
