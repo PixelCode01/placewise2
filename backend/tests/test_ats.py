@@ -38,3 +38,32 @@ def test_ats_grade_levels():
     assert grade(60, True) == 'partial match'
     assert grade(10, True) == 'no skill overlap'
     assert grade(90, False) == 'not eligible'
+
+
+def test_keywords_are_whole_words():
+    text = "excellent communication, a digital mindset and reactive thinking"
+    assert extract_keywords(text) == []
+
+
+def test_java_is_not_javascript():
+    student = MockStudent(skills="JavaScript, Node.js")
+    drive = MockDrive(job_description="Backend role using Java and Spring.")
+    result = run_ats_check(student, drive)
+    assert result['matched_skills'] == []
+    assert result['missing_skills'] == ['java']
+
+
+def test_skill_aliases_match():
+    student = MockStudent(skills="ReactJS, nodejs, MySQL, sklearn")
+    drive = MockDrive(job_description="React and Node.js frontend, SQL, scikit-learn a plus.")
+    result = run_ats_check(student, drive)
+    assert sorted(result['matched_skills']) == ['node', 'react', 'scikit', 'sql']
+    assert result['score'] == 100
+
+
+def test_ats_branch_with_all_in_name():
+    student = MockStudent(skills="Python", branch='CSE')
+    drive = MockDrive(job_description="Python", eligibility_branch='Civil, Metallurgy')
+    result = run_ats_check(student, drive)
+    assert result['eligible'] is False
+    assert result['recommendation'] == 'not eligible'

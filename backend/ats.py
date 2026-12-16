@@ -1,42 +1,67 @@
+import re
+
+from eligibility import check_drive
+
+# Each skill with the other names people write for it.
+SKILLS = {
+    'python': [],
+    'java': [],
+    'javascript': ['js', 'ecmascript'],
+    'typescript': [],
+    'sql': ['mysql', 'sqlite', 'postgresql', 'postgres', 't-sql', 'pl/sql'],
+    'flask': [],
+    'django': [],
+    'react': ['reactjs', 'react.js'],
+    'vue': ['vuejs', 'vue.js'],
+    'node': ['nodejs', 'node.js'],
+    'git': ['github', 'gitlab'],
+    'docker': [],
+    'kubernetes': ['k8s'],
+    'linux': [],
+    'aws': ['amazon web services'],
+    'machine learning': ['ml'],
+    'deep learning': [],
+    'data analysis': ['data analytics'],
+    'excel': ['ms excel', 'microsoft excel'],
+    'c++': ['cpp'],
+    'c#': ['csharp'],
+    'rest api': ['rest apis', 'restful api', 'restful apis'],
+    'html': ['html5'],
+    'css': ['css3'],
+    'mongodb': ['mongo'],
+    'postgresql': ['postgres'],
+    'redis': [],
+    'celery': [],
+    'pandas': [],
+    'numpy': [],
+    'scikit': ['scikit-learn', 'sklearn'],
+}
+
+
+def _pattern(name):
+    # Whole words only: "excellent" is not Excel and "digital" is not Git.
+    return re.compile(r'(?<![\w+#.])' + re.escape(name) + r'(?![\w+#]|\.\w)')
+
+
+PATTERNS = {skill: [_pattern(n) for n in [skill] + aliases] for skill, aliases in SKILLS.items()}
+
+
+def mentions(text, skill):
+    return any(p.search(text) for p in PATTERNS[skill])
+
+
 def run_ats_check(student, drive):
     matched = []
     missing = []
-    total = 0
-    hits = 0
 
     if drive.job_description:
-        student_skills = [s.strip().lower() for s in (student.skills or '').split(',') if s.strip()]
-        job_text = drive.job_description.lower()
+        student_text = ', '.join(s.strip().lower() for s in (student.skills or '').split(','))
+        for kw in extract_keywords(drive.job_description.lower()):
+            (matched if mentions(student_text, kw) else missing).append(kw)
 
-        skill_keywords = extract_keywords(job_text)
-        total = len(skill_keywords)
-
-        for kw in skill_keywords:
-            found = any(kw in s for s in student_skills) or kw in job_text
-            if any(kw in s for s in student_skills):
-                matched.append(kw)
-                hits += 1
-            else:
-                missing.append(kw)
-
-    score = round((hits / total) * 100) if total > 0 else 0
-
-    eligibility_ok = True
-    eligibility_notes = []
-    if drive.eligibility_cgpa and (student.cgpa is None or student.cgpa < drive.eligibility_cgpa):
-        eligibility_ok = False
-        eligibility_notes.append(f'CGPA below minimum ({drive.eligibility_cgpa})')
-    if drive.eligibility_branch:
-        branch_str = drive.eligibility_branch.strip()
-        if 'all' not in branch_str.lower() and 'any' not in branch_str.lower():
-            allowed = [b.strip().lower() for b in branch_str.split(',') if b.strip()]
-            student_b = (student.branch or '').strip().lower()
-            if not student_b or student_b not in allowed:
-                eligibility_ok = False
-                eligibility_notes.append(f'Branch not in allowed list ({drive.eligibility_branch})')
-    if drive.eligibility_year and (student.year is None or student.year != drive.eligibility_year):
-        eligibility_ok = False
-        eligibility_notes.append(f'Year requirement not met (Target: Year {drive.eligibility_year})')
+    total = len(matched) + len(missing)
+    score = round(len(matched) / total * 100) if total else 0
+    eligibility_ok, eligibility_notes = check_drive(student, drive)
 
     return {
         'score': score,
@@ -49,17 +74,8 @@ def run_ats_check(student, drive):
 
 
 def extract_keywords(text):
-    common_tech = [
-        'python', 'java', 'javascript', 'sql', 'flask', 'django', 'react', 'vue',
-        'node', 'git', 'docker', 'linux', 'aws', 'machine learning', 'deep learning',
-        'data analysis', 'excel', 'c++', 'c#', 'rest api', 'html', 'css', 'mongodb',
-        'postgresql', 'redis', 'celery', 'pandas', 'numpy', 'scikit'
-    ]
-    found = []
-    for kw in common_tech:
-        if kw in text:
-            found.append(kw)
-    return found
+    text = text.lower()
+    return [skill for skill in SKILLS if mentions(text, skill)]
 
 
 def grade(score, eligible):
