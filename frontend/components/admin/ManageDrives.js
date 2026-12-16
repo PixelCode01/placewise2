@@ -31,7 +31,7 @@ const ManageDrives = {
                     />
                 </div>
                 <div class="col-md-4">
-                    <select id="drive-status-filter" class="form-select" v-model="statusFilter" @change="loadDrives">
+                    <select id="drive-status-filter" class="form-select" v-model="statusFilter" @change="loadDrives()">
                         <option value="">All Statuses</option>
                         <option value="pending">Pending</option>
                         <option value="approved">Approved</option>
@@ -102,6 +102,12 @@ const ManageDrives = {
                     </tbody>
                 </table>
             </div>
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 small text-muted">
+                <span>Showing {{ drives.length }} of {{ total }}</span>
+                <button v-if="page < pages" class="btn btn-outline-secondary btn-sm" :disabled="loadingMore" @click="loadDrives(true)">
+                    {{ loadingMore ? 'Loading...' : 'Load more' }}
+                </button>
+            </div>
         </div>
 
         <!-- Drive detail modal -->
@@ -137,6 +143,10 @@ const ManageDrives = {
     data() {
         return {
             drives: [],
+            page: 1,
+            pages: 1,
+            total: 0,
+            loadingMore: false,
             loading: true,
             alertMsg: '',
             errorMsg: '',
@@ -156,14 +166,22 @@ const ManageDrives = {
             clearTimeout(this.debounceTimer)
             this.debounceTimer = setTimeout(() => this.loadDrives(), 350)
         },
-        async loadDrives() {
-            this.loading = true
+        async loadDrives(more = false) {
+            if (more) this.loadingMore = true
+            else this.loading = true
             const params = new URLSearchParams()
             if (this.searchQuery) params.set('search', this.searchQuery)
             if (this.statusFilter) params.set('status', this.statusFilter)
+            params.set('page', more ? this.page + 1 : 1)
             const data = await api(`/api/admin/drives?${params.toString()}`)
-            if (data && Array.isArray(data)) this.drives = data
+            if (data && Array.isArray(data.items)) {
+                this.drives = more ? this.drives.concat(data.items) : data.items
+                this.page = data.page
+                this.pages = data.pages
+                this.total = data.total
+            }
             this.loading = false
+            this.loadingMore = false
         },
         async updateStatus(driveId, action) {
             this.alertMsg = ''

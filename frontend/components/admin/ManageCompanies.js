@@ -31,7 +31,7 @@ const ManageCompanies = {
                     />
                 </div>
                 <div class="col-md-4">
-                    <select id="company-status-filter" class="form-select" v-model="statusFilter" @change="loadCompanies">
+                    <select id="company-status-filter" class="form-select" v-model="statusFilter" @change="loadCompanies()">
                         <option value="">All Statuses</option>
                         <option value="pending">Pending</option>
                         <option value="approved">Approved</option>
@@ -100,6 +100,12 @@ const ManageCompanies = {
                     </tbody>
                 </table>
             </div>
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 small text-muted">
+                <span>Showing {{ companies.length }} of {{ total }}</span>
+                <button v-if="page < pages" class="btn btn-outline-secondary btn-sm" :disabled="loadingMore" @click="loadCompanies(true)">
+                    {{ loadingMore ? 'Loading...' : 'Load more' }}
+                </button>
+            </div>
         </div>
 
         <!-- Company detail modal -->
@@ -140,6 +146,10 @@ const ManageCompanies = {
     data() {
         return {
             companies: [],
+            page: 1,
+            pages: 1,
+            total: 0,
+            loadingMore: false,
             loading: true,
             alertMsg: '',
             errorMsg: '',
@@ -159,14 +169,22 @@ const ManageCompanies = {
             clearTimeout(this.debounceTimer)
             this.debounceTimer = setTimeout(() => this.loadCompanies(), 350)
         },
-        async loadCompanies() {
-            this.loading = true
+        async loadCompanies(more = false) {
+            if (more) this.loadingMore = true
+            else this.loading = true
             const params = new URLSearchParams()
             if (this.searchQuery) params.set('search', this.searchQuery)
             if (this.statusFilter) params.set('status', this.statusFilter)
+            params.set('page', more ? this.page + 1 : 1)
             const data = await api(`/api/admin/companies?${params.toString()}`)
-            if (data && Array.isArray(data)) this.companies = data
+            if (data && Array.isArray(data.items)) {
+                this.companies = more ? this.companies.concat(data.items) : data.items
+                this.page = data.page
+                this.pages = data.pages
+                this.total = data.total
+            }
             this.loading = false
+            this.loadingMore = false
         },
         openDetail(company) {
             this.selected = company

@@ -31,7 +31,7 @@ const ManageStudents = {
                     />
                 </div>
                 <div class="col-md-4">
-                    <select id="student-status-filter" class="form-select" v-model="statusFilter" @change="loadStudents">
+                    <select id="student-status-filter" class="form-select" v-model="statusFilter" @change="loadStudents()">
                         <option value="">All Statuses</option>
                         <option value="active">Active</option>
                         <option value="blacklisted">Blacklisted</option>
@@ -90,6 +90,12 @@ const ManageStudents = {
                     </tbody>
                 </table>
             </div>
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 small text-muted">
+                <span>Showing {{ students.length }} of {{ total }}</span>
+                <button v-if="page < pages" class="btn btn-outline-secondary btn-sm" :disabled="loadingMore" @click="loadStudents(true)">
+                    {{ loadingMore ? 'Loading...' : 'Load more' }}
+                </button>
+            </div>
         </div>
 
         <!-- Student detail modal -->
@@ -131,6 +137,10 @@ const ManageStudents = {
     data() {
         return {
             students: [],
+            page: 1,
+            pages: 1,
+            total: 0,
+            loadingMore: false,
             loading: true,
             alertMsg: '',
             errorMsg: '',
@@ -148,10 +158,7 @@ const ManageStudents = {
     },
     computed: {
         filtered() {
-            let list = this.students
-            if (this.statusFilter === 'active') list = list.filter(s => s.is_active)
-            if (this.statusFilter === 'blacklisted') list = list.filter(s => !s.is_active)
-            return list
+            return this.students
         }
     },
     methods: {
@@ -159,13 +166,22 @@ const ManageStudents = {
             clearTimeout(this.debounceTimer)
             this.debounceTimer = setTimeout(() => this.loadStudents(), 350)
         },
-        async loadStudents() {
-            this.loading = true
+        async loadStudents(more = false) {
+            if (more) this.loadingMore = true
+            else this.loading = true
             const params = new URLSearchParams()
             if (this.searchQuery) params.set('search', this.searchQuery)
+            if (this.statusFilter) params.set('status', this.statusFilter)
+            params.set('page', more ? this.page + 1 : 1)
             const data = await api(`/api/admin/students?${params.toString()}`)
-            if (data && Array.isArray(data)) this.students = data
+            if (data && Array.isArray(data.items)) {
+                this.students = more ? this.students.concat(data.items) : data.items
+                this.page = data.page
+                this.pages = data.pages
+                this.total = data.total
+            }
             this.loading = false
+            this.loadingMore = false
         },
         async openDetail(student) {
             this.selected = student

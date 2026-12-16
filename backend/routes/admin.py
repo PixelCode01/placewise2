@@ -4,6 +4,7 @@ from flask_jwt_extended import get_jwt_identity, get_jwt
 from extensions import db
 from models import User, Company, Student, PlacementDrive, Application
 from cache import cache_get, cache_set, cache_delete
+from pagination import paginate
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -43,8 +44,7 @@ def companies():
         ))
     if status:
         query = query.filter_by(approval_status=status)
-    companies = query.order_by(Company.created_at.desc()).all()
-    return jsonify([c.to_dict() for c in companies]), 200
+    return paginate(query.order_by(Company.created_at.desc()), lambda c: c.to_dict())
 
 @admin_bp.route('/companies/<int:company_id>/approve', methods=['PATCH', 'POST', 'PUT'])
 @role_required('admin')
@@ -104,8 +104,10 @@ def students():
         except ValueError:
             pass
         query = query.filter(db.or_(*filters))
-    students = query.order_by(Student.created_at.desc()).all()
-    return jsonify([s.to_dict() for s in students]), 200
+    status = request.args.get('status', '').strip()
+    if status in ('active', 'blacklisted'):
+        query = query.filter(Student.user.has(User.is_active == (status == 'active')))
+    return paginate(query.order_by(Student.created_at.desc()), lambda s: s.to_dict())
 
 @admin_bp.route('/students/<int:student_id>/toggle-active', methods=['PATCH', 'POST', 'PUT'])
 @admin_bp.route('/students/<int:student_id>/blacklist', methods=['PATCH', 'POST', 'PUT'])
@@ -140,8 +142,7 @@ def drives():
         ))
     if status_filter:
         query = query.filter(PlacementDrive.status == status_filter)
-    drives = query.order_by(PlacementDrive.created_at.desc()).all()
-    return jsonify([d.to_dict() for d in drives]), 200
+    return paginate(query.order_by(PlacementDrive.created_at.desc()), lambda d: d.to_dict())
 
 @admin_bp.route('/drives/<int:drive_id>/approve', methods=['PATCH', 'POST', 'PUT'])
 @role_required('admin')
@@ -183,8 +184,7 @@ def close_drive(drive_id):
 @admin_bp.route('/applications')
 @role_required('admin')
 def applications():
-    apps = Application.query.order_by(Application.applied_at.desc()).all()
-    return jsonify([a.to_dict() for a in apps]), 200
+    return paginate(Application.query.order_by(Application.applied_at.desc()), lambda a: a.to_dict())
 
 from sqlalchemy import func
 
@@ -233,5 +233,4 @@ def view_student(student_id):
 @role_required('admin')
 def all_placements():
     from models import Placement
-    placements = Placement.query.order_by(Placement.confirmed_at.desc()).all()
-    return jsonify([p.to_dict() for p in placements]), 200
+    return paginate(Placement.query.order_by(Placement.confirmed_at.desc()), lambda p: p.to_dict())

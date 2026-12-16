@@ -1,7 +1,8 @@
 openapi: 3.0.3
 info:
   title: Placewise API
-  description: REST API for Placement Portal Application enabling Admin, Company, and Student workflows.
+  description: REST API for Placement Portal Application enabling Admin, Company,
+    and Student workflows.
   version: 2.0.0
 servers:
 - url: http://localhost:5000/api
@@ -113,6 +114,24 @@ paths:
       responses:
         '200':
           description: OK
+      parameters:
+      - &id001
+        name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        description: Return one page as {items, total, page, per_page, pages}. Without
+          it the whole list is returned.
+      - &id002
+        name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 25
+          maximum: 100
   /admin/companies:
     get:
       summary: List all companies
@@ -123,6 +142,9 @@ paths:
           description: List of companies
       tags:
       - Admin
+      parameters:
+      - *id001
+      - *id002
   /admin/companies/{company_id}/activate:
     patch:
       summary: Reactivate a company
@@ -228,6 +250,9 @@ paths:
           description: List of drives
       tags:
       - Admin
+      parameters:
+      - *id001
+      - *id002
   /admin/drives/{drive_id}/approve:
     patch:
       summary: Approve drive
@@ -289,6 +314,9 @@ paths:
       responses:
         '200':
           description: OK
+      parameters:
+      - *id001
+      - *id002
   /admin/stats/charts:
     get:
       summary: Get chart analytics data
@@ -309,6 +337,17 @@ paths:
       responses:
         '200':
           description: OK
+      parameters:
+      - *id001
+      - *id002
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - blacklisted
   /admin/students/{student_id}:
     get:
       summary: Get one student
@@ -393,7 +432,8 @@ paths:
         '403':
           description: Account is deactivated
         '429':
-          description: Too many failed attempts for this email from this address (5 in 15 minutes); see the Retry-After header
+          description: Too many failed attempts for this email from this address (5
+            in 15 minutes); see the Retry-After header
       tags:
       - Auth
   /auth/me:
@@ -438,13 +478,13 @@ paths:
   /auth/register/company:
     post:
       summary: Register a company account (needs admin approval)
-      requestBody: &id001
+      requestBody: &id003
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UserRegisterRequest'
-      responses: &id002
+      responses: &id004
         '201':
           description: User registered successfully
         '400':
@@ -454,8 +494,8 @@ paths:
   /auth/register/student:
     post:
       summary: Register a student account
-      requestBody: *id001
-      responses: *id002
+      requestBody: *id003
+      responses: *id004
       tags:
       - Auth
   /company/applications/{app_id}/status:

@@ -80,3 +80,34 @@ def test_admin_student_search_and_toggle(client, app):
     res = client.patch(f'/api/admin/students/{stud_id}/toggle-active', headers={'Authorization': f'Bearer {token}'})
     assert res.status_code == 200
     assert res.json['is_active'] is False
+
+
+def test_admin_lists_page_when_asked(client, app):
+    token = get_admin_token(client, app)
+    with app.app_context():
+        for i in range(7):
+            u = User(email=f"s{i}@test.com", password_hash="x", role="student", is_active=(i != 0))
+            db.session.add(u)
+            db.session.flush()
+            db.session.add(Student(user_id=u.id, full_name=f"Student {i}", branch="CSE", cgpa=8, year=4))
+        db.session.commit()
+    auth = {'Authorization': f'Bearer {token}'}
+
+    # no page: the plain list, as before
+    assert len(client.get('/api/admin/students', headers=auth).json) == 7
+
+    first = client.get('/api/admin/students?page=1&per_page=3', headers=auth).json
+    assert (first['total'], first['pages'], len(first['items'])) == (7, 3, 3)
+    last = client.get('/api/admin/students?page=3&per_page=3', headers=auth).json
+    assert len(last['items']) == 1
+    seen = {s['id'] for p in (1, 2, 3)
+            for s in client.get(f'/api/admin/students?page={p}&per_page=3', headers=auth).json['items']}
+    assert len(seen) == 7
+
+    # bad values fall back instead of erroring; per_page is capped
+    odd = client.get('/api/admin/students?page=abc&per_page=5000', headers=auth).json
+    assert odd['page'] == 1 and odd['per_page'] == 100
+
+    blacklisted = client.get('/api/admin/students?status=blacklisted&page=1', headers=auth).json
+    assert [s['full_name'] for s in blacklisted['items']] == ['Student 0']
+    assert client.get('/api/admin/students?status=active&page=1', headers=auth).json['total'] == 6
