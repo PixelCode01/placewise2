@@ -4,6 +4,10 @@
 
 A campus placement portal with three roles: the institute's placement cell (admin), recruiting companies, and students. It's a Flask REST API with a Vue 3 single-page frontend, Redis caching and Celery for background jobs.
 
+| Admin | Company | Student |
+| --- | --- | --- |
+| ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Applicant management](docs/screenshots/company-applications.png) | ![Browsing drives](docs/screenshots/student-drives.png) |
+
 ## What each role can do
 
 **Admin**
@@ -52,8 +56,10 @@ The first start creates demo accounts. Change or remove them before deploying an
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@ppa.com` | `admin123` |
-| Company | `recruiter@google.com` | `company123` |
+| Company | `recruiter@northwind.example` | `company123` |
 | Student | `student@ppa.com` | `student123` |
+
+`python seed.py --demo` adds more made-up companies, drives, students and applications at different stages, which is what the screenshots show. Those accounts all use the password `demo1234` (for example `priya.n@uni.example` or `hr@brightpath.example`).
 
 CSV exports and scheduled emails need Redis and Celery. Start them in separate terminals from `backend/` with the virtualenv active:
 

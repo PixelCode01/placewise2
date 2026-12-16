@@ -50,9 +50,9 @@ def _seed():
         )
         db.session.add(student)
 
-    if not User.query.filter_by(email='recruiter@google.com').first():
+    if not User.query.filter_by(email='recruiter@northwind.example').first():
         company_user = User(
-            email='recruiter@google.com',
+            email='recruiter@northwind.example',
             password_hash=generate_password_hash('company123'),
             role='company'
         )
@@ -61,12 +61,12 @@ def _seed():
 
         company = Company(
             user_id=company_user.id,
-            name='Google Cloud',
+            name='Northwind Cloud',
             industry='Cloud Computing & AI',
             location='Bangalore, India',
-            website='https://cloud.google.com',
+            website='https://northwind.example',
             hr_contact='Sarah Connor',
-            hr_email='recruiter@google.com',
+            hr_email='recruiter@northwind.example',
             description='Leading enterprise cloud solutions and AI services.',
             approval_status='approved'
         )
@@ -89,9 +89,98 @@ def _seed():
     db.session.commit()
 
 
+# Extra sample data for trying the app out: `python seed.py --demo`.
+# Every account uses the password "demo1234". All names are made up.
+DEMO_COMPANIES = [
+    ('hr@brightpath.example', 'Brightpath Analytics', 'Data & Analytics', 'Pune, India', [
+        ('Data Analyst', 'SQL, dashboards and reporting for retail clients.', 'Computer Science, IT', 7.0, '9 LPA', 21),
+        ('Machine Learning Intern', 'Six-month internship on forecasting models in Python.', 'Computer Science', 8.0, '45k/month', 10),
+    ]),
+    ('jobs@ironleaf.example', 'Ironleaf Systems', 'Embedded Systems', 'Chennai, India', [
+        ('Firmware Engineer', 'C on ARM microcontrollers for industrial sensors.', 'ECE, EEE', 7.0, '11 LPA', 14),
+    ]),
+    ('talent@kestrel.example', 'Kestrel Fintech', 'Financial Services', 'Mumbai, India', [
+        ('Full Stack Developer', 'Vue and Flask for internal trading tools.', 'Computer Science, IT', 7.5, '14 LPA', 25),
+    ]),
+]
+DEMO_PENDING_COMPANY = ('contact@quarry.example', 'Quarry Robotics', 'Robotics', 'Hyderabad, India')
+DEMO_STUDENTS = [
+    ('priya.n@uni.example', 'Priya Nair', 'Computer Science', 9.1, 'Python, SQL, Pandas, scikit-learn'),
+    ('rahul.m@uni.example', 'Rahul Mehta', 'IT', 8.2, 'JavaScript, Vue.js, Flask, PostgreSQL'),
+    ('sneha.k@uni.example', 'Sneha Kulkarni', 'ECE', 8.6, 'C, Embedded C, RTOS, PCB design'),
+    ('arjun.r@uni.example', 'Arjun Rao', 'Computer Science', 7.8, 'Java, Spring, Docker'),
+    ('meera.s@uni.example', 'Meera Shah', 'EEE', 7.4, 'MATLAB, C, Power electronics'),
+    ('vikram.p@uni.example', 'Vikram Patil', 'IT', 6.9, 'HTML, CSS, JavaScript'),
+]
+# (student index, drive title, status)
+DEMO_APPLICATIONS = [
+    (0, 'Data Analyst', 'placed'), (0, 'Machine Learning Intern', 'interview'),
+    (1, 'Full Stack Developer', 'offer'), (1, 'Data Analyst', 'shortlisted'),
+    (2, 'Firmware Engineer', 'placed'), (3, 'Full Stack Developer', 'applied'),
+    (3, 'Data Analyst', 'rejected'), (4, 'Firmware Engineer', 'shortlisted'),
+    (5, 'Data Analyst', 'applied'),
+]
+
+
+def seed_demo():
+    """Add sample companies, drives, students and applications (idempotent)."""
+    if User.query.filter_by(email=DEMO_STUDENTS[0][0]).first():
+        return
+    password = generate_password_hash('demo1234')
+
+    def company(email, name, industry, location, status):
+        user = User(email=email, password_hash=password, role='company')
+        db.session.add(user)
+        db.session.flush()
+        row = Company(user_id=user.id, name=name, industry=industry, location=location,
+                      hr_email=email, approval_status=status)
+        db.session.add(row)
+        db.session.flush()
+        return row
+
+    drives = {}
+    for email, name, industry, location, jobs in DEMO_COMPANIES:
+        row = company(email, name, industry, location, 'approved')
+        for title, description, branch, cgpa, salary, days in jobs:
+            drive = PlacementDrive(company_id=row.id, job_title=title, job_description=description,
+                                   eligibility_branch=branch, eligibility_cgpa=cgpa, eligibility_year=4,
+                                   salary=salary, application_deadline=date.today() + timedelta(days=days),
+                                   status='approved')
+            db.session.add(drive)
+            db.session.flush()
+            drives[title] = drive
+    company(*DEMO_PENDING_COMPANY, 'pending')
+
+    students = []
+    for email, name, branch, cgpa, skills in DEMO_STUDENTS:
+        user = User(email=email, password_hash=password, role='student')
+        db.session.add(user)
+        db.session.flush()
+        student = Student(user_id=user.id, full_name=name, branch=branch, cgpa=cgpa, year=4, skills=skills)
+        db.session.add(student)
+        db.session.flush()
+        students.append(student)
+
+    for index, title, status in DEMO_APPLICATIONS:
+        drive = drives[title]
+        application = Application(student_id=students[index].id, drive_id=drive.id, status=status)
+        db.session.add(application)
+        db.session.flush()
+        if status == 'placed':
+            db.session.add(Placement(application_id=application.id, student_id=students[index].id,
+                                     company_id=drive.company_id, job_title=drive.job_title, salary=drive.salary))
+    db.session.commit()
+
+
 if __name__ == '__main__':
+    import sys
     from app import create_app
     app = create_app()
     init_db(app)
-    print('Database initialized and seeded successfully.')
+    if '--demo' in sys.argv:
+        with app.app_context():
+            seed_demo()
+        print('Database initialized with demo data (password for demo accounts: demo1234).')
+    else:
+        print('Database initialized and seeded successfully.')
 

@@ -102,7 +102,7 @@ Default credentials created:
 |---------|-------------------------|--------------|
 | Admin   | admin@ppa.com           | admin123     |
 | Student | student@ppa.com         | student123   |
-| Company | recruiter@google.com    | company123   |
+| Company | recruiter@northwind.example   | company123   |
 
 ---
 
