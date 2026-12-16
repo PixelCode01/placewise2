@@ -49,15 +49,32 @@ const ViewApplications = {
             <p class="text-muted mb-0">{{ statusFilter === 'all' ? 'No students have applied yet.' : 'No applicants with status: ' + statusFilter }}</p>
         </div>
 
-        <div v-else class="row g-4">
+        <div v-else-if="selectable.length" class="bulk-bar mb-3 d-flex flex-wrap align-items-center gap-2">
+            <template v-if="selected.length">
+                <span class="small fw-medium">{{ selected.length }} selected</span>
+                <button class="btn btn-sm btn-primary" @click="bulkMove('shortlisted')" :disabled="bulkBusy || !canShortlist"
+                        :title="canShortlist ? '' : 'Only applicants still at Applied can be shortlisted'">Shortlist</button>
+                <button class="btn btn-sm btn-outline-danger" @click="bulkMove('rejected')" :disabled="bulkBusy">Reject</button>
+                <button class="btn btn-sm btn-link text-muted" @click="selected = []" :disabled="bulkBusy">Clear</button>
+            </template>
+            <button v-else class="btn btn-sm btn-link px-0" @click="selected = selectable.map(a => a.id)">
+                Select all {{ selectable.length }} shown that are still open
+            </button>
+        </div>
+
+        <div v-if="!loading && filteredApplications.length" class="row g-4">
             <div v-for="app in filteredApplications" :key="app.id" class="col-lg-6">
                 <div class="card h-100 p-4">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-2 border-bottom">
-                        <div>
+                        <div class="d-flex gap-2 align-items-start">
+                            <input v-if="isOpen(app)" type="checkbox" class="form-check-input mt-1" :value="app.id" v-model="selected"
+                                   :aria-label="'Select ' + app.student_name">
+                            <div>
                             <h2 class="h5 card-title mb-0">{{ app.student_name }}</h2>
                             <div class="small text-muted">
                                 <span v-if="app.student_email">{{ app.student_email }} &bull; </span>
                                 <span>Applied {{ app.applied_at ? app.applied_at.substring(0, 10) : '' }}</span>
+                            </div>
                             </div>
                         </div>
                         <span class="status-badge" :class="'status-' + app.status">{{ app.status }}</span>
@@ -166,7 +183,9 @@ const ViewApplications = {
             downloadUrl: null,
             alertMsg: '',
             errorMsg: '',
-            statusFilter: 'all'
+            statusFilter: 'all',
+            selected: [],
+            bulkBusy: false
         }
     },
     computed: {
@@ -180,7 +199,17 @@ const ViewApplications = {
                 : this.applications
             if (this.statusFilter !== 'all') list = list.filter(a => a.status === this.statusFilter)
             return list
+        },
+        selectable() {
+            return this.filteredApplications.filter(this.isOpen)
+        },
+        canShortlist() {
+            return this.applications.filter(a => this.selected.includes(a.id)).every(a => a.original_status === 'applied')
         }
+    },
+    watch: {
+        // Don't act on applicants the current filter hides.
+        statusFilter() { this.selected = [] }
     },
     async mounted() {
         document.title = 'Applicant Management | Placewise'
@@ -195,6 +224,36 @@ const ViewApplications = {
         this.loading = false
     },
     methods: {
+        isOpen(app) {
+            return !['placed', 'rejected'].includes(app.original_status)
+        },
+        // Shortlist or reject several applicants with the same request the
+        // Save Status button sends, one at a time.
+        async bulkMove(status) {
+            const apps = this.applications.filter(a => this.selected.includes(a.id))
+            if (status === 'rejected' && !confirm(`Reject ${apps.length} applicant(s)?`)) return
+            this.bulkBusy = true
+            this.alertMsg = ''
+            this.errorMsg = ''
+            const failed = [], failedIds = []
+            for (const app of apps) {
+                const res = await api(`/api/company/applications/${app.id}/status`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ status })
+                })
+                if (!res || res.error) {
+                    failed.push(`${app.student_name} (${res ? res.error : 'no response'})`)
+                    failedIds.push(app.id)
+                    continue
+                }
+                Object.assign(app, res.application, { original_status: res.application.status })
+            }
+            this.bulkBusy = false
+            this.selected = failedIds
+            const moved = apps.length - failed.length
+            if (moved) this.alertMsg = `${moved} applicant(s) moved to ${status}.`
+            if (failed.length) this.errorMsg = `Not changed: ${failed.join('; ')}`
+        },
         getSkillList(skillsStr) {
             if (!skillsStr) return []
             return skillsStr.split(',').map(s => s.trim()).filter(Boolean)

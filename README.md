@@ -22,7 +22,7 @@ A campus placement portal with three roles: the institute's placement cell (admi
 **Company**
 - Register (an admin approves the account)
 - Create drives with branch, CGPA and year requirements
-- Move applicants through `applied → shortlisted → interview → offer → placed` (or `rejected`), schedule interviews and record offers
+- Move applicants through `applied → shortlisted → interview → offer → placed` (or `rejected`), shortlist or reject several at once, schedule interviews and record offers
 - Rank applicants with a keyword-based resume matcher and export them to CSV
 
 **Student**
