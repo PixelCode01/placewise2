@@ -59,7 +59,12 @@ const MyApplications = {
                             </td>
                             <td class="text-muted">{{ app.company_name }}</td>
                             <td class="text-muted small">{{ app.applied_at ? app.applied_at.substring(0, 10) : '' }}</td>
-                            <td class="text-muted small">{{ app.interview_date ? app.interview_date.substring(0, 16).replace('T', ' ') : '-' }}</td>
+                            <td class="text-muted small">
+                                {{ app.interview_date ? app.interview_date.substring(0, 16).replace('T', ' ') : '-' }}
+                                <div v-if="app.interview_date && app.status === 'interview'">
+                                    <a href="#" class="small" @click.prevent="downloadIcs(app)">Add to calendar</a>
+                                </div>
+                            </td>
                             <td>
                                 <span class="status-badge" :class="'status-' + app.status">{{ app.status }}</span>
                                 <ol v-if="app.timeline && app.timeline.length > 1" class="app-timeline">
@@ -94,6 +99,33 @@ const MyApplications = {
         this.loading = false
     },
     methods: {
+        // An .ics file for the interview. The time is written without a time
+        // zone ("floating"), so calendars show it as entered, like this page does.
+        downloadIcs(app) {
+            const stamp = d => d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'
+            const local = s => s.substring(0, 16).replace(/[-:]/g, '') + '00'
+            const text = s => String(s || '').replace(/[\\;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n')
+            const start = app.interview_date
+            const end = new Date(new Date(start.substring(0, 16)).getTime() + 60 * 60 * 1000)
+            const pad = n => String(n).padStart(2, '0')
+            const endLocal = `${end.getFullYear()}${pad(end.getMonth() + 1)}${pad(end.getDate())}T${pad(end.getHours())}${pad(end.getMinutes())}00`
+            const lines = [
+                'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Placewise//Interviews//EN',
+                'BEGIN:VEVENT',
+                `UID:interview-${app.id}@placewise`,
+                `DTSTAMP:${stamp(new Date())}`,
+                `DTSTART:${local(start)}`,
+                `DTEND:${endLocal}`,
+                `SUMMARY:${text(`Interview: ${app.job_title} at ${app.company_name}`)}`,
+                app.company_feedback ? `DESCRIPTION:${text(app.company_feedback)}` : null,
+                'END:VEVENT', 'END:VCALENDAR'
+            ].filter(Boolean)
+            const link = document.createElement('a')
+            link.href = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar' }))
+            link.download = `interview-${app.company_name || 'placewise'}.ics`.replace(/[^\w.-]+/g, '-')
+            link.click()
+            URL.revokeObjectURL(link.href)
+        },
         shortDate(iso) {
             const d = new Date(iso)
             return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
