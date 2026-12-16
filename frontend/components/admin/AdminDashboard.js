@@ -19,7 +19,7 @@ const AdminDashboard = {
         <div v-else>
             <!-- Stat Cards matching SummitDesk -->
             <div class="row g-3 mb-4">
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <div class="card stat-card h-100">
                         <div class="card-body py-3">
                             <p class="stat-num">{{ stats.total_students }}</p>
@@ -27,7 +27,7 @@ const AdminDashboard = {
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <div class="card stat-card h-100">
                         <div class="card-body py-3">
                             <p class="stat-num">{{ stats.total_companies }}</p>
@@ -35,7 +35,7 @@ const AdminDashboard = {
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <div class="card stat-card h-100">
                         <div class="card-body py-3">
                             <p class="stat-num">{{ stats.total_drives }}</p>
@@ -43,7 +43,7 @@ const AdminDashboard = {
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <div class="card stat-card h-100">
                         <div class="card-body py-3">
                             <p class="stat-num">{{ stats.total_applications }}</p>
@@ -51,7 +51,7 @@ const AdminDashboard = {
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <div class="card stat-card h-100">
                         <div class="card-body py-3">
                             <p class="stat-num">{{ stats.total_placed || 0 }}</p>
@@ -59,7 +59,7 @@ const AdminDashboard = {
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-md-4 col-xl-2">
                     <div class="card stat-card h-100">
                         <div class="card-body py-3">
                             <p class="stat-num">{{ stats.pending_companies || 0 }}</p>

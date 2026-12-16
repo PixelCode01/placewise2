@@ -188,6 +188,8 @@
         }
 
         /* Stat cards matching SummitDesk */
+        [v-cloak] { display: none !important; }
+
         .stat-card {
             border-top: 3px solid var(--accent-clay);
             padding: 1.25rem;
@@ -429,7 +431,7 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-    <div id="app" class="d-flex flex-column flex-grow-1">
+    <div id="app" v-cloak class="d-flex flex-column flex-grow-1">
         <!-- Top Navbar -->
         <nav class="navbar-custom" v-if="isLoggedIn">
             <div class="container d-flex align-items-center justify-content-between">
