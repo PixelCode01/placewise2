@@ -390,6 +390,10 @@ paths:
           description: Successful authentication
         '401':
           description: Invalid credentials
+        '403':
+          description: Account is deactivated
+        '429':
+          description: Too many failed attempts for this email from this address (5 in 15 minutes); see the Retry-After header
       tags:
       - Auth
   /auth/me:

@@ -79,6 +79,8 @@ All optional for local use:
 
 Resumes are stored in `backend/instance/resumes/` and CSV exports in `backend/instance/exports/`, both under random file names and outside the folder Flask serves publicly. An upload has to really be a PDF or Word file, not just be named like one, and uploading a new resume deletes the old one. Exports are deleted after a day.
 
+Passwords need at least 8 characters. After 5 wrong passwords for one email from one address, logins for it are refused for 15 minutes; the count is kept in Redis so all workers share it.
+
 ## Layout
 
 ```

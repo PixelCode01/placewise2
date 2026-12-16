@@ -28,7 +28,7 @@ const Register = {
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="reg-password">Password *</label>
-                            <input type="password" class="form-control" v-model="password" placeholder="Minimum 6 characters" required minlength="6" id="reg-password">
+                            <input type="password" class="form-control" v-model="password" placeholder="At least 8 characters" required minlength="8" id="reg-password">
                         </div>
 
                         <!-- Student Fields -->
