@@ -1,6 +1,5 @@
 from flask import Blueprint, jsonify, request
 from decorators import role_required
-from flask_jwt_extended import get_jwt_identity, get_jwt
 from extensions import db
 from models import User, Company, Student, PlacementDrive, Application
 from cache import cache_get, cache_set, cache_delete

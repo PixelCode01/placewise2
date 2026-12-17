@@ -1,5 +1,5 @@
 from extensions import celery
-from models import Company, Student, PlacementDrive, Application
+from models import Company, PlacementDrive
 from flask import current_app, render_template_string
 from datetime import datetime, date
 import smtplib

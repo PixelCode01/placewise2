@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request, current_app
 from flask_jwt_extended import get_jwt_identity
 from decorators import role_required
 from extensions import db, celery
-from models import User, Student, PlacementDrive, Application
+from models import Student, PlacementDrive, Application
 from datetime import date
 import os
 from werkzeug.utils import secure_filename
@@ -240,7 +240,6 @@ def my_applications():
     apps = student.applications.order_by(Application.applied_at.desc()).all()
     return jsonify([a.to_dict() for a in apps]), 200
 
-from celery.result import AsyncResult
 from tasks.exports import export_student_csv
 
 @student_bp.route('/applications/export', methods=['POST'])

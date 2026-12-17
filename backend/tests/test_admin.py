@@ -1,4 +1,3 @@
-import json
 from werkzeug.security import generate_password_hash
 from extensions import db
 from datetime import date, timedelta

@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request, current_app
 from flask_jwt_extended import get_jwt_identity
 from decorators import role_required
 from extensions import db, celery
-from models import User, Company, PlacementDrive, Application, Student
+from models import Company, PlacementDrive, Application
 from datetime import datetime, date
 from validation import parse_number, parse_text
 
@@ -155,7 +155,6 @@ ALLOWED_TRANSITIONS = {
 }
 
 from models import Placement
-from celery.result import AsyncResult
 from tasks.exports import export_company_drive_csv
 
 @company_bp.route('/applications/<int:app_id>/status', methods=['PATCH', 'PUT', 'POST'])

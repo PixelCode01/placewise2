@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_jwt_extended import create_access_token, create_refresh_token, jwt_required, get_jwt_identity, get_jwt
+from flask_jwt_extended import create_access_token, create_refresh_token, jwt_required, get_jwt_identity
 from extensions import db
 from models import User, Company, Student
 import login_throttle
@@ -164,8 +164,7 @@ def me():
 
 @auth_bp.route('/public/stats', methods=['GET'])
 def public_stats():
-    from models import Student, Company, PlacementDrive, Application, Placement
-    from sqlalchemy import func
+    from models import Student, Company, PlacementDrive, Placement
     from datetime import date
 
     total_students = Student.query.count()
