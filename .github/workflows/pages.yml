@@ -1,13 +1,11 @@
 name: Demo site
 
-# Builds the read-only demo (demo/build.py: the seeded demo data, recorded
-# from the real API) and publishes it to GitHub Pages.
+# Publishes the project page (demo/index.html) with the walkthrough video and
+# screenshots from docs/ to GitHub Pages.
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', 'backend/**', 'demo/**', '.github/workflows/pages.yml']
-  schedule:
-    - cron: '17 1 * * *'  # rebuild daily so the demo's deadlines stay in the future
+    paths: ['demo/**', 'docs/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,12 +25,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r backend/requirements.txt
-      - run: python demo/build.py _site
+      - run: |
+          mkdir _site
+          cp demo/index.html docs/walkthrough.mp4 docs/walkthrough.jpg _site/
+          cp -r docs/screenshots _site/
       - id: pages
         uses: actions/configure-pages@v5
         continue-on-error: true
