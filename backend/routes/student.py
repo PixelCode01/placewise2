@@ -132,7 +132,7 @@ def upload_resume():
             os.remove(old)
     student.resume_path = f'/api/student/serve-resume/{filename}'
     db.session.commit()
-    return jsonify({'message': 'resume uploaded', 'resume_path': student.resume_path}), 200
+    return jsonify({'message': 'Resume uploaded.', 'resume_path': student.resume_path}), 200
 
 
 from flask import abort, send_file
@@ -228,7 +228,7 @@ def apply(drive_id=None):
     app.record('applied')
     db.session.add(app)
     db.session.commit()
-    return jsonify({'message': 'application submitted', 'application_id': app.id}), 201
+    return jsonify({'message': 'Application submitted.', 'application_id': app.id}), 201
 
 
 @student_bp.route('/applications', methods=['GET'])
@@ -250,7 +250,7 @@ def trigger_export():
         return err
     try:
         task = export_student_csv.delay(student.id)
-        return jsonify({'task_id': task.id, 'message': 'export started'}), 202
+        return jsonify({'task_id': task.id, 'message': 'Export started.'}), 202
     except Exception as e:
         current_app.logger.warning(f"Failed to queue student export task: {e}")
         return jsonify({'error': 'Background task queue is unavailable. Ensure Redis is running.'}), 503

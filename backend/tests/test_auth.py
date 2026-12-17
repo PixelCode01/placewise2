@@ -18,7 +18,7 @@ def test_student_registration_and_login(client):
     
     response = client.post('/api/auth/register/student', json=register_data)
     assert response.status_code == 201
-    assert response.json['message'] == 'registration successful'
+    assert response.json['message'] == 'Registration successful.'
     
     # 2. Try logging in with the newly created student
     login_data = {

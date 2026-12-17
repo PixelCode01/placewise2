@@ -1,5 +1,6 @@
 from extensions import db
-from models import Application, Company, Placement, PlacementDrive, User
+import eligibility
+from models import Application, Company, Placement, PlacementDrive, Student, User
 from seed import DEMO_APPLICATIONS, _seed, seed_demo
 
 
@@ -26,3 +27,13 @@ def test_seed_uses_no_real_company_domains(app):
     seed_demo()
     for user in User.query.all():
         assert user.email.endswith(('.example', '@ppa.com')), user.email
+
+
+def test_demo_applicants_meet_the_drive_rules(app):
+    _seed()
+    seed_demo()
+    for application in Application.query.all():
+        student = db.session.get(Student, application.student_id)
+        drive = db.session.get(PlacementDrive, application.drive_id)
+        eligible, reasons = eligibility.check(student, drive.eligibility_cgpa, drive.eligibility_branch, drive.eligibility_year)
+        assert eligible, (student.full_name, drive.job_title, reasons)

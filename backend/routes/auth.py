@@ -101,7 +101,7 @@ def register_student():
     db.session.add(student)
     db.session.commit()
 
-    return jsonify({'message': 'registration successful', 'user_id': user.id}), 201
+    return jsonify({'message': 'Registration successful.', 'user_id': user.id}), 201
 
 
 @auth_bp.route('/register/company', methods=['POST'])
@@ -138,7 +138,7 @@ def register_company():
     db.session.add(company)
     db.session.commit()
 
-    return jsonify({'message': 'registration submitted, pending admin approval'}), 201
+    return jsonify({'message': 'Registration submitted, pending admin approval.'}), 201
 
 
 @auth_bp.route('/refresh', methods=['POST'])

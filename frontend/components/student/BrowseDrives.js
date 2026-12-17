@@ -72,22 +72,22 @@ const BrowseDrives = {
                         </div>
                         <p class="text-muted small mb-2">{{ drive.company_name }}</p>
 
-                        <p class="card-text small text-muted flex-grow-1 mb-3" style="line-height: 1.55;">
+                        <p class="card-text small text-muted mb-3" style="line-height: 1.55;">
                             {{ drive.job_description || 'No detailed job description provided.' }}
                         </p>
 
-                        <dl class="row small mb-3 mt-auto p-3 rounded" style="background-color: var(--bg-base); border: 1px solid var(--border-color);">
-                            <dt class="col-6 text-muted fw-normal">Branch</dt>
-                            <dd class="col-6 text-end fw-medium mb-1">{{ drive.eligibility_branch || 'All' }}</dd>
+                        <dl class="row small mb-3 mx-0 p-3 rounded" style="background-color: var(--bg-base); border: 1px solid var(--border-color);">
+                            <dt class="col-12 px-0 text-muted fw-normal">Branch</dt>
+                            <dd class="col-12 px-0 fw-medium mb-2">{{ drive.eligibility_branch || 'All branches' }}</dd>
 
-                            <dt class="col-6 text-muted fw-normal">Min CGPA</dt>
-                            <dd class="col-6 text-end fw-medium mb-1">{{ drive.eligibility_cgpa || 'N/A' }}</dd>
+                            <dt class="col-6 px-0 text-muted fw-normal">Min CGPA</dt>
+                            <dd class="col-6 px-0 text-end fw-medium mb-1">{{ drive.eligibility_cgpa || 'N/A' }}</dd>
 
-                            <dt class="col-6 text-muted fw-normal">Package / CTC</dt>
-                            <dd class="col-6 text-end fw-bold mb-1" style="color: var(--accent-forest);">{{ drive.salary || 'Negotiable' }}</dd>
+                            <dt class="col-6 px-0 text-muted fw-normal">Package / CTC</dt>
+                            <dd class="col-6 px-0 text-end fw-bold mb-1" style="color: var(--accent-forest);">{{ drive.salary || 'Negotiable' }}</dd>
 
-                            <dt class="col-6 text-muted fw-normal">Deadline</dt>
-                            <dd class="col-6 text-end fw-medium mb-0">{{ drive.application_deadline }}</dd>
+                            <dt class="col-6 px-0 text-muted fw-normal">Deadline</dt>
+                            <dd class="col-6 px-0 text-end fw-medium mb-0">{{ drive.application_deadline }}</dd>
                         </dl>
 
                         <!-- Ineligibility reasons -->

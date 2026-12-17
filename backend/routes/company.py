@@ -102,7 +102,7 @@ def create_drive():
     )
     db.session.add(drive)
     db.session.commit()
-    return jsonify({'message': 'drive created, pending admin approval', 'id': drive.id, 'drive_id': drive.id, 'drive': drive.to_dict()}), 201
+    return jsonify({'message': 'Drive created, pending admin approval.', 'id': drive.id, 'drive_id': drive.id, 'drive': drive.to_dict()}), 201
 
 
 @company_bp.route('/drives/<int:drive_id>/close', methods=['PATCH'])
@@ -122,7 +122,7 @@ def close_drive(drive_id):
     db.session.commit()
     from cache import cache_delete
     cache_delete('approved_drives')
-    return jsonify({'message': 'drive closed'}), 200
+    return jsonify({'message': 'Drive closed.'}), 200
 
 
 @company_bp.route('/drives/<int:drive_id>/applications', methods=['GET'])
@@ -223,7 +223,7 @@ def update_application_status(app_id):
             db.session.add(p)
 
     db.session.commit()
-    return jsonify({'message': 'status updated successfully', 'application': application.to_dict()}), 200
+    return jsonify({'message': 'Status updated successfully.', 'application': application.to_dict()}), 200
 
 @company_bp.route('/applications/<int:app_id>/student', methods=['GET'])
 @role_required('company')
@@ -245,7 +245,7 @@ def trigger_drive_export(drive_id):
         return err
     try:
         task = export_company_drive_csv.delay(company.id, drive_id)
-        return jsonify({'task_id': task.id, 'message': 'export started'}), 202
+        return jsonify({'task_id': task.id, 'message': 'Export started.'}), 202
     except Exception as e:
         current_app.logger.warning(f"Failed to queue export task: {e}")
         return jsonify({'error': 'Background task queue is unavailable. Ensure Redis is running.'}), 503

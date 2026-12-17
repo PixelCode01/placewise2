@@ -79,7 +79,7 @@ def _seed():
             company_id=company.id,
             job_title='Software Engineer - Backend',
             job_description='Building scalable cloud services, distributed systems, and backend REST APIs with Python and Go.',
-            eligibility_branch='Computer Science, IT, ECE',
+            eligibility_branch='Computer Science, Information Technology, Electronics & Communication',
             eligibility_cgpa=7.5,
             eligibility_year=4,
             salary='18 LPA',
@@ -95,24 +95,37 @@ def _seed():
 # Every account uses the password "demo1234". All names are made up.
 DEMO_COMPANIES = [
     ('hr@brightpath.example', 'Brightpath Analytics', 'Data & Analytics', 'Pune, India', [
-        ('Data Analyst', 'SQL, dashboards and reporting for retail clients.', 'Computer Science, IT', 7.0, '9 LPA', 21),
+        ('Data Analyst', 'SQL, dashboards and reporting for retail clients.', 'Computer Science, Information Technology', 7.0, '9 LPA', 21),
         ('Machine Learning Intern', 'Six-month internship on forecasting models in Python.', 'Computer Science', 8.0, '45k/month', 5),
     ]),
     ('jobs@ironleaf.example', 'Ironleaf Systems', 'Embedded Systems', 'Chennai, India', [
-        ('Firmware Engineer', 'C on ARM microcontrollers for industrial sensors.', 'ECE, EEE', 7.0, '11 LPA', 14),
+        ('Firmware Engineer', 'C on ARM microcontrollers for industrial sensors.', 'Electronics & Communication, Electrical Engineering', 7.0, '11 LPA', 14),
     ]),
     ('talent@kestrel.example', 'Kestrel Fintech', 'Financial Services', 'Mumbai, India', [
-        ('Full Stack Developer', 'Vue and Flask for internal trading tools.', 'Computer Science, IT', 7.5, '14 LPA', 25),
+        ('Full Stack Developer', 'Vue and Flask for internal trading tools.', 'Computer Science, Information Technology', 7.5, '14 LPA', 25),
+        ('Risk Analyst', 'Credit risk models and stress tests in Python and SQL.', 'Computer Science, Information Technology, Electronics & Communication', 8.0, '12 LPA', 18),
+    ]),
+    ('careers@tallgrass.example', 'Tallgrass Infra', 'Construction & Infrastructure', 'Ahmedabad, India', [
+        ('Graduate Site Engineer', 'Planning and quality checks on metro rail sites.', 'Civil Engineering, Mechanical Engineering', 6.5, '7.5 LPA', 12),
+    ]),
+    ('hiring@voltaic.example', 'Voltaic Motors', 'Electric Vehicles', 'Bengaluru, India', [
+        ('Battery Systems Engineer', 'Pack design and BMS testing for two-wheelers.', 'Electrical Engineering, Electronics & Communication, Mechanical Engineering', 7.0, '10 LPA', 9),
     ]),
 ]
 DEMO_PENDING_COMPANY = ('contact@quarry.example', 'Quarry Robotics', 'Robotics', 'Hyderabad, India')
 DEMO_STUDENTS = [
     ('priya.n@uni.example', 'Priya Nair', 'Computer Science', 9.1, 'Python, SQL, Pandas, scikit-learn'),
-    ('rahul.m@uni.example', 'Rahul Mehta', 'IT', 8.2, 'JavaScript, Vue.js, Flask, PostgreSQL'),
-    ('sneha.k@uni.example', 'Sneha Kulkarni', 'ECE', 8.6, 'C, Embedded C, RTOS, PCB design'),
-    ('arjun.r@uni.example', 'Arjun Rao', 'Computer Science', 7.8, 'Java, Spring, Docker'),
-    ('meera.s@uni.example', 'Meera Shah', 'EEE', 7.4, 'MATLAB, C, Power electronics'),
-    ('vikram.p@uni.example', 'Vikram Patil', 'IT', 6.9, 'HTML, CSS, JavaScript'),
+    ('rahul.m@uni.example', 'Rahul Mehta', 'Information Technology', 8.2, 'JavaScript, Vue.js, Flask, PostgreSQL'),
+    ('sneha.k@uni.example', 'Sneha Kulkarni', 'Electronics & Communication', 8.6, 'C, Embedded C, RTOS, PCB design'),
+    ('arjun.r@uni.example', 'Arjun Rao', 'Computer Science', 7.8, 'Java, Spring Boot, Python, REST APIs, Docker, Git'),
+    ('meera.s@uni.example', 'Meera Shah', 'Electrical Engineering', 7.4, 'MATLAB, C, Power electronics'),
+    ('vikram.p@uni.example', 'Vikram Patil', 'Information Technology', 7.1, 'HTML, CSS, JavaScript'),
+    ('ananya.i@uni.example', 'Ananya Iyer', 'Computer Science', 8.9, 'Python, Go, Kubernetes, PostgreSQL'),
+    ('karan.d@uni.example', 'Karan Desai', 'Mechanical Engineering', 7.6, 'SolidWorks, ANSYS, MATLAB'),
+    ('fatima.z@uni.example', 'Fatima Zaidi', 'Civil Engineering', 8.1, 'AutoCAD, STAAD Pro, Primavera'),
+    ('rohit.b@uni.example', 'Rohit Bansal', 'Electronics & Communication', 7.2, 'Verilog, C, Python'),
+    ('nikhil.j@uni.example', 'Nikhil Joshi', 'Computer Science', 8.4, 'Python, Go, Django, REST APIs, AWS'),
+    ('divya.m@uni.example', 'Divya Menon', 'Information Technology', 8.0, 'Python, FastAPI, Docker, PostgreSQL'),
 ]
 # (student index, drive title, status)
 DEMO_APPLICATIONS = [
@@ -121,6 +134,12 @@ DEMO_APPLICATIONS = [
     (2, 'Firmware Engineer', 'placed'), (3, 'Full Stack Developer', 'applied'),
     (3, 'Data Analyst', 'rejected'), (4, 'Firmware Engineer', 'shortlisted'),
     (5, 'Data Analyst', 'applied'),
+    (6, 'Risk Analyst', 'placed'), (6, 'Machine Learning Intern', 'shortlisted'),
+    (7, 'Battery Systems Engineer', 'interview'), (7, 'Graduate Site Engineer', 'applied'),
+    (8, 'Graduate Site Engineer', 'placed'), (9, 'Firmware Engineer', 'applied'),
+    (9, 'Battery Systems Engineer', 'shortlisted'), (0, 'Risk Analyst', 'applied'),
+    (10, 'Software Engineer - Backend', 'shortlisted'), (11, 'Software Engineer - Backend', 'applied'),
+    (0, 'Software Engineer - Backend', 'applied'),
 ]
 
 
@@ -154,17 +173,23 @@ def seed_demo():
     company(*DEMO_PENDING_COMPANY, 'pending')
 
     students = []
-    for email, name, branch, cgpa, skills in DEMO_STUDENTS:
+    for n, (email, name, branch, cgpa, skills) in enumerate(DEMO_STUDENTS):
         user = User(email=email, password_hash=password, role='student')
         db.session.add(user)
         db.session.flush()
-        student = Student(user_id=user.id, full_name=name, branch=branch, cgpa=cgpa, year=4, skills=skills)
+        student = Student(user_id=user.id, full_name=name, branch=branch, cgpa=cgpa, year=4, skills=skills,
+                          phone=f'+91 98450 {31207 + n * 1187}')
         db.session.add(student)
         db.session.flush()
         students.append(student)
 
+    # The base seed's Northwind drive takes demo applicants too, when it's there.
+    for drive in PlacementDrive.query.filter(PlacementDrive.job_title.notin_(list(drives))):
+        drives.setdefault(drive.job_title, drive)
     for index, title, status in DEMO_APPLICATIONS:
-        drive = drives[title]
+        drive = drives.get(title)
+        if drive is None:
+            continue
         application = Application(student_id=students[index].id, drive_id=drive.id, status=status)
         # A made-up history: one step every few days, ending at the current status.
         steps = ['applied', 'rejected'] if status == 'rejected' else PIPELINE[:PIPELINE.index(status) + 1]

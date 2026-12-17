@@ -54,7 +54,7 @@ def approve_company(company_id):
     company.approval_status = 'approved'
     db.session.commit()
     cache_delete('admin_stats')
-    return jsonify({'message': 'company approved'}), 200
+    return jsonify({'message': 'Company approved.'}), 200
 
 @admin_bp.route('/companies/<int:company_id>/reject', methods=['PATCH', 'POST', 'PUT'])
 @role_required('admin')
@@ -65,7 +65,7 @@ def reject_company(company_id):
     company.approval_status = 'rejected'
     db.session.commit()
     cache_delete('admin_stats')
-    return jsonify({'message': 'company rejected'}), 200
+    return jsonify({'message': 'Company rejected.'}), 200
 
 @admin_bp.route('/companies/<int:company_id>/toggle-active', methods=['PATCH', 'POST', 'PUT'])
 @admin_bp.route('/companies/<int:company_id>/blacklist', methods=['PATCH', 'POST', 'PUT'])
@@ -154,7 +154,7 @@ def approve_drive(drive_id):
     drive.status = 'approved'
     db.session.commit()
     cache_delete('approved_drives', 'admin_stats')
-    return jsonify({'message': 'drive approved'}), 200
+    return jsonify({'message': 'Drive approved.'}), 200
 
 @admin_bp.route('/drives/<int:drive_id>/reject', methods=['PATCH', 'POST', 'PUT'])
 @role_required('admin')
@@ -167,7 +167,7 @@ def reject_drive(drive_id):
     drive.status = 'rejected'
     db.session.commit()
     cache_delete('approved_drives', 'admin_stats')
-    return jsonify({'message': 'drive rejected'}), 200
+    return jsonify({'message': 'Drive rejected.'}), 200
 
 @admin_bp.route('/drives/<int:drive_id>/close', methods=['PATCH', 'POST', 'PUT'])
 @role_required('admin')
@@ -178,7 +178,7 @@ def close_drive(drive_id):
     drive.status = 'closed'
     db.session.commit()
     cache_delete('approved_drives', 'admin_stats')
-    return jsonify({'message': 'drive closed'}), 200
+    return jsonify({'message': 'Drive closed.'}), 200
 
 @admin_bp.route('/applications')
 @role_required('admin')
